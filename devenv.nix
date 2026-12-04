@@ -1,14 +1,14 @@
-{ pkgs, ... }:
+{ pkgs, config, ... }:
 
 {
   env = {
     PORT = 8000;
 
     GOOSE_DRIVER = "postgres";
-    GOOSE_DBSTRING = "postgres://localhost:5432/gym_graphs";
+    GOOSE_DBSTRING = config.env.DATABASE_URL;
     GOOSE_MIGRATION_DIR = "./internal/database/migrations";
 
-    DATABASE_URL = "postgres://@localhost:5432/gym_graphs";
+    DATABASE_URL = "postgres://127.0.0.1:5432/gym_graphs?sslmode=disable";
 
     SMTP_HOST = "127.0.0.1";
     SMTP_PORT = "1025";
@@ -32,6 +32,7 @@
 
   services.postgres = {
     enable = true;
+    package = pkgs.postgresql_19;
     listen_addresses = "127.0.0.1";
     initialDatabases = [
       {
@@ -41,10 +42,10 @@
   };
 
   processes.api = {
-    exec = "go run ./cmd/api/main.go";
+    exec = "go run ./cmd/api";
     watch = {
-      paths = [ ./cmd ./internal ];
-      extensions = [ "go" ];
+      paths = [ ./cmd ./internal ./go.mod ./go.sum ];
+      extensions = [ "go" "mod" "sum" ];
     };
   };
 
@@ -55,20 +56,4 @@
       extensions = [ "templ" ];
     };
   };
-
-  # processes.sql = {
-  #   exec = "sqlc generate";
-  #   watch = {
-  #     paths = [  ];
-  #     extensions = [ "sql" ];
-  #   };
-  # };
-
-  # processes.styles = {
-  #   exec = "";
-  #   watch = {
-  #     paths = [];
-  #     extensions = [];
-  #   };
-  # };
 }
