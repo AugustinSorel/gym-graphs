@@ -11,22 +11,31 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/AugustinSorel/gym-graphs/internal/config"
 )
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
-	if err := run(logger); err != nil {
+
+	cfg, err := config.Load()
+	if err != nil {
+		logger.Error("invalid configuration", "error", err)
+		os.Exit(1)
+	}
+
+	if err := run(logger, cfg.Server); err != nil {
 		logger.Error("API stopped with an error", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(logger *slog.Logger) error {
+func run(logger *slog.Logger, cfg config.ServerConfig) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /hello", helloWorld)
 
 	server := &http.Server{
-		Addr:         ":8080",
+		Addr:         fmt.Sprintf(":%d", cfg.Port),
 		Handler:      mux,
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  10 * time.Second,
