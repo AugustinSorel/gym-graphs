@@ -6,7 +6,7 @@
 
     GOOSE_DRIVER = "postgres";
     GOOSE_DBSTRING = config.env.DATABASE_URL;
-    GOOSE_MIGRATION_DIR = "./internal/database/migrations";
+    GOOSE_MIGRATION_DIR = "./migrations";
 
     DATABASE_URL = "postgres://127.0.0.1:5432/gym_graphs?sslmode=disable";
 
@@ -33,16 +33,16 @@
   #   enable = true;
   # };
 
-  # services.postgres = {
-  #   enable = true;
-  #   package = pkgs.postgresql_19;
-  #   listen_addresses = "127.0.0.1";
-  #   initialDatabases = [
-  #     {
-  #       name = "gym_graphs";
-  #     }
-  #   ];
-  # };
+  services.postgres = {
+    enable = true;
+    package = pkgs.postgresql_19;
+    listen_addresses = "127.0.0.1";
+    initialDatabases = [
+      {
+        name = "gym_graphs";
+      }
+    ];
+  };
 
   processes.api = {
     exec = "go run ./cmd/api";
