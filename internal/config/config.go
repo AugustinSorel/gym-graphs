@@ -1,7 +1,7 @@
 package config
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"strconv"
 )
@@ -17,12 +17,12 @@ type ServerConfig struct {
 func Load() (Config, error) {
 	value, ok := os.LookupEnv("PORT")
 	if !ok {
-		return Config{}, fmt.Errorf("PORT is required")
+		return Config{}, errors.New("PORT is required")
 	}
 
 	port, err := strconv.Atoi(value)
 	if err != nil || port < 1 || port > 65535 {
-		return Config{}, fmt.Errorf("PORT must be an integer between 1 and 65535")
+		return Config{}, errors.New("PORT must be an integer between 1 and 65535")
 	}
 
 	return Config{
