@@ -48,8 +48,12 @@
     exec = "go run ./cmd/api";
     watch = {
       paths = [ ./cmd ./internal ./go.mod ./go.sum ];
-      extensions = [ "go" "mod" "sum" ];
+      extensions = [ "go" "mod" "sum" "css" ];
     };
+  };
+
+  processes.css = {
+    exec = "tailwindcss -i ./internal/web/assets/src/app.css -o ./internal/web/assets/public/app.css --watch=always";
   };
 
   # processes.html = {

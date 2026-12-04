@@ -1,2 +1,3 @@
 .devenv*
-
+/internal/web/assets/public/app.css
+/bin/
