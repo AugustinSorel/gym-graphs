@@ -1,12 +1,11 @@
 package main
 
 import (
-	"io"
 	"log/slog"
-	"net/http"
 	"os"
 
 	"github.com/AugustinSorel/gym-graphs/internal/config"
+	"github.com/AugustinSorel/gym-graphs/internal/web"
 )
 
 func main() {
@@ -18,16 +17,10 @@ func main() {
 		os.Exit(1)
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /hello", helloWorld)
+	router := web.NewRouter()
 
-	if err := run(logger, cfg.Server, mux); err != nil {
+	if err := run(logger, cfg.Server, router); err != nil {
 		logger.Error("API stopped with an error", "error", err)
 		os.Exit(1)
 	}
-}
-
-func helloWorld(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	io.WriteString(w, "hello world\n")
 }
