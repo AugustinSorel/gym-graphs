@@ -20,26 +20,29 @@
     tailwindcss_4
     templ
     sqlc
+
+    golangci-lint-langserver
+    golangci-lint
   ];
 
   languages.go = {
     enable = true;
   };
 
-  services.mailpit = {
-    enable = true;
-  };
+  # services.mailpit = {
+  #   enable = true;
+  # };
 
-  services.postgres = {
-    enable = true;
-    package = pkgs.postgresql_19;
-    listen_addresses = "127.0.0.1";
-    initialDatabases = [
-      {
-        name = "gym_graphs";
-      }
-    ];
-  };
+  # services.postgres = {
+  #   enable = true;
+  #   package = pkgs.postgresql_19;
+  #   listen_addresses = "127.0.0.1";
+  #   initialDatabases = [
+  #     {
+  #       name = "gym_graphs";
+  #     }
+  #   ];
+  # };
 
   processes.api = {
     exec = "go run ./cmd/api";
@@ -49,11 +52,11 @@
     };
   };
 
-  processes.html = {
-    exec = "templ generate";
-    watch = {
-      paths = [ ./internal/web ];
-      extensions = [ "templ" ];
-    };
-  };
+  # processes.html = {
+  #   exec = "templ generate";
+  #   watch = {
+  #     paths = [ ./internal/web ];
+  #     extensions = [ "templ" ];
+  #   };
+  # };
 }
