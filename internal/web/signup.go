@@ -1,12 +1,15 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/mail"
 	"strings"
+	"time"
 
+	"github.com/AugustinSorel/gym-graphs/internal/database"
 	"github.com/AugustinSorel/gym-graphs/internal/web/templates"
 	"github.com/a-h/templ"
 )
@@ -18,7 +21,7 @@ func showSignUp(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func submitSignUp(w http.ResponseWriter, r *http.Request) {
+func submitSignUp(w http.ResponseWriter, r *http.Request, queries *database.Queries) {
 	w.Header().Set("Cache-Control", "no-store")
 	renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {
 		slog.ErrorContext(r.Context(), "could not render sign-up form", "error", err)
@@ -47,6 +50,17 @@ func submitSignUp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	exists, err := queries.EmailExists(ctx, strings.TrimSpace(props.EmailAddress))
+	if err != nil {
+		slog.ErrorContext(r.Context(), "could not check sign-up email availability", "error", err)
+		props.FormError = "We could not process your request. Please try again."
+		templ.Handler(templates.SignUpForm(props), templ.WithStatus(http.StatusInternalServerError), renderError).ServeHTTP(w, r)
+		return
+	}
+
+	slog.InfoContext(r.Context(), "checked sign-up email availability", "email_available", !exists)
 	props.FormError = "Email verification is not available yet."
 	templ.Handler(templates.SignUpForm(props), templ.WithStatus(http.StatusNotImplemented), renderError).ServeHTTP(w, r)
 }
