@@ -3,8 +3,6 @@ package web
 import (
 	"net/http"
 	"time"
-
-	"github.com/AugustinSorel/gym-graphs/internal/config"
 )
 
 const (
@@ -24,7 +22,7 @@ func (h *handler) signUpCookie(token string, expiresAt time.Time) *http.Cookie {
 		Expires:  expiresAt,
 		MaxAge:   maxAge,
 		HttpOnly: true,
-		Secure:   h.env == config.Production,
+		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 	}
 }
