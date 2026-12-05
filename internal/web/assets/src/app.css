@@ -1,5 +1,53 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "DejaVu Sans Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-400-normal.woff2")
+      format("woff2"),
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-400-normal.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "DejaVu Sans Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-400-italic.woff2")
+      format("woff2"),
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-400-italic.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "DejaVu Sans Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-700-normal.woff2")
+      format("woff2"),
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-700-normal.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "DejaVu Sans Mono";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-700-italic.woff2")
+      format("woff2"),
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-700-italic.woff")
+      format("woff");
+}
+
 @theme inline {
   --color-background: light-dark(oklch(97% 0 0), oklch(19% 0 0));
   --color-foreground: light-dark(oklch(14% 0 0), oklch(97% 0 0));
@@ -16,8 +64,8 @@
   --color-accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
   --color-accent-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
   --color-destructive: light-dark(
-    oklch(0.577 0.245 27.325),
-    oklch(0.704 0.191 22.216)
+    oklch(50% 0.1783 28.7),
+    oklch(83.45% 0.0677 22.01)
   );
   --color-border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
   --color-input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
@@ -59,6 +107,17 @@
   );
   --color-sidebar-border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
   --color-sidebar-ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+
+  --font-sans:
+    "DejaVu Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
+  --font-mono:
+    "DejaVu Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
+  --max-width-app: var(--container-5xl);
+  --width-app: var(--container-5xl);
 }
 
 @layer base {
