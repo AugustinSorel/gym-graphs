@@ -1,63 +1,33 @@
 package main
 
 import (
-	"context"
-	"fmt"
-	"log"
-	"net/http"
-	"os/signal"
-	"syscall"
-	"time"
+	"io/fs"
+	"log/slog"
+	"os"
 
-	"github.com/augustinsorel/gym-graphs/internal/config"
-	"github.com/augustinsorel/gym-graphs/internal/server"
+	"github.com/AugustinSorel/gym-graphs/internal/config"
+	"github.com/AugustinSorel/gym-graphs/internal/web"
+	"github.com/AugustinSorel/gym-graphs/internal/web/assets"
 )
 
-func gracefulShutdown(apiServer *http.Server, done chan bool) {
-	// Create context that listens for the interrupt signal from the OS.
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	// Listen for the interrupt signal.
-	<-ctx.Done()
-
-	log.Println("shutting down gracefully, press Ctrl+C again to force")
-	stop() // Allow Ctrl+C to force shutdown
-
-	// The context is used to inform the server it has 5 seconds to finish
-	// the request it is currently handling
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := apiServer.Shutdown(ctx); err != nil {
-		log.Printf("Server forced to shutdown with error: %v", err)
-	}
-
-	log.Println("Server exiting")
-
-	// Notify the main goroutine that the shutdown is complete
-	done <- true
-}
-
 func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
+
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("invalid configuration: %v", err)
+		logger.Error("invalid configuration", "error", err)
+		os.Exit(1)
 	}
 
-	srv := server.NewServer(cfg)
-
-	// Create a done channel to signal when the shutdown is complete
-	done := make(chan bool, 1)
-
-	// Run graceful shutdown in a separate goroutine
-	go gracefulShutdown(srv, done)
-
-	err = srv.ListenAndServe()
-	if err != nil && err != http.ErrServerClosed {
-		panic(fmt.Sprintf("http server error: %s", err))
+	assetFiles, err := fs.Sub(assets.Files, "public")
+	if err != nil {
+		logger.Error("load embedded assets", "error", err)
+		os.Exit(1)
 	}
+	router := web.NewRouter(assetFiles)
 
-	// Wait for the graceful shutdown to complete
-	<-done
-	log.Println("Graceful shutdown complete.")
+	if err := run(logger, cfg.Server, router); err != nil {
+		logger.Error("API stopped with an error", "error", err)
+		os.Exit(1)
+	}
 }
