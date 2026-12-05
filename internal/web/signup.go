@@ -1,7 +1,6 @@
 package web
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -64,18 +63,13 @@ func (h *handler) submitSignUp(w http.ResponseWriter, r *http.Request) {
 
 	slog.InfoContext(r.Context(), "checked sign-up email availability", "email_available", pending.EmailAvailable)
 	slog.InfoContext(r.Context(), "created sign-up session")
-	props.FormError = "Email verification is not available yet."
+	http.SetCookie(w, h.signUpCookie(pending.Token, pending.ExpiresAt))
 
-	var body bytes.Buffer
-	if err := templates.SignUpForm(props).Render(r.Context(), &body); err != nil {
-		slog.ErrorContext(r.Context(), "could not render sign-up form", "error", err)
-		http.Error(w, "could not render sign-up form", http.StatusInternalServerError)
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/sign-up/verify-email-address")
+		w.WriteHeader(http.StatusOK)
 		return
 	}
-	http.SetCookie(w, h.signUpCookie(pending.Token, pending.ExpiresAt))
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusNotImplemented)
-	if _, err := body.WriteTo(w); err != nil {
-		slog.ErrorContext(r.Context(), "could not write sign-up response", "error", err)
-	}
+
+	http.Redirect(w, r, "/sign-up/verify-email-address", http.StatusSeeOther)
 }
