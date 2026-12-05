@@ -56,11 +56,11 @@
     exec = "tailwindcss -i ./internal/web/assets/src/app.css -o ./internal/web/assets/public/app.css --watch=always";
   };
 
-  # processes.html = {
-  #   exec = "templ generate";
-  #   watch = {
-  #     paths = [ ./internal/web ];
-  #     extensions = [ "templ" ];
-  #   };
-  # };
+  processes.html = {
+    exec = "templ generate";
+    watch = {
+      paths = [ ./internal/web ];
+      extensions = [ "templ" ];
+    };
+  };
 }
