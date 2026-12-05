@@ -45,7 +45,7 @@ func main() {
 	cancel()
 	defer pool.Close()
 
-	router := web.NewRouter(assetFiles, database.New(pool))
+	router := web.NewRouter(assetFiles, database.New(pool), cfg.Env)
 
 	if err := run(logger, cfg.Server, router); err != nil {
 		logger.Error("API stopped with an error", "error", err)

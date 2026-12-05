@@ -7,7 +7,15 @@ import (
 	"strings"
 )
 
+type Environment string
+
+const (
+	Development Environment = "development"
+	Production  Environment = "production"
+)
+
 type Config struct {
+	Env         Environment
 	Server      ServerConfig
 	DatabaseURL string
 }
@@ -30,8 +38,16 @@ func Load() (Config, error) {
 	if databaseURL == "" {
 		return Config{}, errors.New("DATABASE_URL is required")
 	}
-
+	env := Environment(os.Getenv("APP_ENV"))
+	switch env {
+	case "":
+		env = Development
+	case Development, Production:
+	default:
+		return Config{}, errors.New("APP_ENV must be development or production")
+	}
 	return Config{
+		Env:         env,
 		Server:      ServerConfig{Port: port},
 		DatabaseURL: databaseURL,
 	}, nil
