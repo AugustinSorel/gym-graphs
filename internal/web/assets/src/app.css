@@ -1,17 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --radius: 0.625rem;
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-
-  --color-background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
-  --color-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --color-background: light-dark(oklch(97% 0 0), oklch(19% 0 0));
+  --color-foreground: light-dark(oklch(14% 0 0), oklch(97% 0 0));
   --color-card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
   --color-card-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
   --color-popover: light-dark(oklch(1 0 0), oklch(0.205 0 0));
@@ -30,7 +21,7 @@
   );
   --color-border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
   --color-input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
-  --color-ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+  --color-ring: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
   --color-chart-1: light-dark(
     oklch(0.646 0.222 41.116),
     oklch(0.488 0.243 264.376)
@@ -77,9 +68,5 @@
 
   * {
     @apply border-border outline-ring/50;
-  }
-
-  body {
-    @apply bg-background text-foreground;
   }
 }

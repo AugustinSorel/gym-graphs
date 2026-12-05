@@ -18,15 +18,15 @@ templ SignUp() {
 						Email address
 					}
 					@input.Input(input.Props{
-						ID: "email-address",
-						Name: "email_address",
-						Type: "email",
-						Required: true,
-						Class: "mt-2 h-11",
+						ID:         "email-address",
+						Name:       "email_address",
+						Type:       "email",
+						Required:   true,
+						Class:      "mt-2 h-11",
 						Attributes: templ.Attributes{"autocomplete": "email"},
 					})
 				</div>
-				@button.Button(button.Props{Type: button.TypeSubmit, Class: "h-11 w-full"}) {
+				@button.Button(button.Props{Type: button.TypeSubmit, Class: "w-full"}) {
 					Send verification code
 				}
 			</form>
