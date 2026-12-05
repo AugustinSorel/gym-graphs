@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/AugustinSorel/gym-graphs/internal/web/templates"
 )
@@ -14,5 +15,8 @@ func showSignUp(w http.ResponseWriter, r *http.Request) {
 }
 
 func submitSignUp(w http.ResponseWriter, r *http.Request) {
+
+	time.Sleep(5 * time.Second)
+
 	http.Error(w, "sign-up submission is not implemented yet", http.StatusNotImplemented)
 }

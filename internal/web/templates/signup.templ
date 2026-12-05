@@ -1,35 +1,143 @@
 package templates
 
 import (
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/alert"
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/button"
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/input"
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/label"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/link"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/spinner"
 )
+
+type SignUpFormProps struct {
+	EmailAddress string
+	EmailError   string
+	FormError    string
+}
 
 templ SignUp() {
 	@Layout() {
-		<section aria-labelledby="signup-heading" class="mx-auto max-w-md px-6 py-16 sm:py-24">
-			<p class="mb-10 text-lg font-semibold text-foreground">Gym Graphs</p>
-			<h1 id="signup-heading" class="text-3xl font-semibold tracking-tight text-foreground">Create your account</h1>
-			<p id="signup-description" class="mt-3 leading-relaxed text-muted-foreground">Start with your email. We'll send you a verification code, then you can choose your name and password.</p>
-			<form action="/sign-up" method="post" aria-describedby="signup-description" class="mt-8 space-y-6">
-				<div>
-					@label.Label(label.Props{For: "email-address"}) {
-						Email address
-					}
-					@input.Input(input.Props{
-						ID:         "email-address",
-						Name:       "email_address",
-						Type:       "email",
-						Required:   true,
-						Class:      "mt-2 h-11",
-						Attributes: templ.Attributes{"autocomplete": "email"},
-					})
-				</div>
-				@button.Button(button.Props{Type: button.TypeSubmit, Class: "w-full"}) {
-					Send verification code
-				}
-			</form>
-		</section>
+		@OnboardingLayout(EmailStepIndicator()) {
+			<h1 class="text-xl lg:text-5xl text-center">create an account</h1>
+			@SignUpForm(SignUpFormProps{})
+		}
 	}
+}
+
+templ OnboardingLayout(currentStep templ.Component) {
+	<main class="grid lg:grid-cols-[1fr_auto_1fr] min-h-dvh">
+		<section class="bg-secondary hidden lg:grid p-20 gap-20 grid-rows-[auto_1fr] justify-content-center">
+			<header>
+				<span class="text-sm uppercase">gym graphs</span>
+			</header>
+			<div class="grid grid-rows-[1fr_auto_1fr]">
+				@currentStep
+			</div>
+		</section>
+		<hr class="bg-current w-1 h-full hidden lg:block"/>
+		<section class="max-w-xl w-full m-auto space-y-15 p-4">
+			{ children... }
+		</section>
+	</main>
+}
+
+templ EmailStepIndicator() {
+	@activeStep("01", "enter your email")
+	@upcomingSteps() {
+		@upcomingStepItem("02 \t verify your email")
+		@upcomingStepItem("03 \t set your password")
+	}
+}
+
+templ VerifyEmailStepIndicator() {
+	@activeStep("02", "verify your email")
+	@upcomingSteps() {
+		@upcomingStepItem("03 \t set your password")
+	}
+}
+
+templ SetPasswordStepIndicator() {
+	@activeStep("03", "set your password")
+}
+
+templ activeStep(number string, title string) {
+	<h1 class="row-start-2 flex flex-col">
+		<span class="text-[15rem] font-bold leading-[0.85]">
+			{ number }
+		</span>
+		<span class="text-3xl font-bold uppercase">
+			{ title }
+		</span>
+	</h1>
+}
+
+templ upcomingStepItem(text string) {
+	<li class="flex items-center whitespace-pre before:bg-current before:left:0 before:w-8 before:mr-3 before:h-px before:inline-block uppercase text-sm">
+		{ text }
+	</li>
+}
+
+templ upcomingSteps() {
+	<ol class="row-start-3 flex flex-col justify-end text-outline gap-1">
+		{ children... }
+	</ol>
+}
+
+templ SignUpForm(props SignUpFormProps) {
+	<form
+		id="sign-up-form"
+		action="/sign-up"
+		method="post"
+		hx-post="/sign-up"
+		hx-disable="find button[type='submit']"
+		hx-indicator="find button[type='submit']"
+		class="flex flex-col py-10 px-5 lg:px-10 gap-10"
+		hx-swap="outerHTML"
+	>
+		<div class="space-y-1">
+			@label.Label(label.Props{For: "email-address", Class: "text-base"}) {
+				email:
+			}
+			@input.Input(input.Props{
+				ID:          "email-address",
+				Name:        "email_address",
+				Type:        "email",
+				Placeholder: "hello@google.com",
+				Value:       props.EmailAddress,
+				Required:    true,
+				Attributes: templ.Attributes{
+					"autocomplete":   "email",
+					"autocapitalize": "none",
+					"spellcheck":     "false",
+				},
+			})
+			if props.EmailError != "" {
+				<p id="email-error" role="alert" class="text-sm text-destructive">{ props.EmailError }</p>
+			}
+		</div>
+		if props.FormError != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+				@alert.Title() {
+					creating your account failed
+				}
+				@alert.Description() {
+					{ props.FormError }
+				}
+			}
+		}
+		@button.Button(button.Props{
+			Type: button.TypeSubmit,
+		}) {
+			continue
+			@spinner.Spinner()
+		}
+		<p class="text-right text-sm">
+			already have an account? 
+			@link.Link(link.Props{
+				Href: "/sign-in",
+			}) {
+				sign in
+			}
+		</p>
+	</form>
 }
