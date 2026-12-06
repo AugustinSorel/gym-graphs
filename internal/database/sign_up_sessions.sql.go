@@ -33,6 +33,61 @@ func (q *Queries) CancelSignUpSession(ctx context.Context, arg CancelSignUpSessi
 	return result.RowsAffected(), nil
 }
 
+const completeSignUp = `-- name: CompleteSignUp :one
+WITH locked_session AS MATERIALIZED (
+    SELECT sign_up_sessions.id
+    FROM sign_up_sessions
+    WHERE sign_up_sessions.id = $2
+    FOR UPDATE
+), consumed_session AS (
+    DELETE FROM sign_up_sessions AS session
+    USING locked_session
+    WHERE session.id = locked_session.id
+      AND session.secret_hash = $3
+      AND session.email_address_verified_at IS NOT NULL
+      AND isfinite(session.created_at)
+      AND session.created_at > clock_timestamp() - ($4::double precision * interval '1 second')
+    RETURNING session.email_address
+), created_user AS (
+    INSERT INTO users (email_address, name, password_hash, password_salt)
+    SELECT email_address, '', $5, $6
+    FROM consumed_session
+    RETURNING id
+)
+INSERT INTO auth_sessions (user_id, secret_hash)
+SELECT created_user.id, $1
+FROM created_user
+RETURNING id, created_at
+`
+
+type CompleteSignUpParams struct {
+	AuthSecretHash  []byte
+	ID              int32
+	SecretHash      []byte
+	LifetimeSeconds float64
+	PasswordHash    []byte
+	PasswordSalt    []byte
+}
+
+type CompleteSignUpRow struct {
+	ID        int32
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) CompleteSignUp(ctx context.Context, arg CompleteSignUpParams) (CompleteSignUpRow, error) {
+	row := q.db.QueryRow(ctx, completeSignUp,
+		arg.AuthSecretHash,
+		arg.ID,
+		arg.SecretHash,
+		arg.LifetimeSeconds,
+		arg.PasswordHash,
+		arg.PasswordSalt,
+	)
+	var i CompleteSignUpRow
+	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
+}
+
 const createSignUpSession = `-- name: CreateSignUpSession :one
 INSERT INTO sign_up_sessions (
     secret_hash,

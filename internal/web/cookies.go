@@ -29,3 +29,10 @@ func (h *handler) signUpCookie(token account.SessionToken, expiresAt time.Time) 
 		SameSite: http.SameSiteLaxMode,
 	}
 }
+
+func (h *handler) authCookie(token account.SessionToken, expiresAt time.Time) *http.Cookie {
+	cookie := h.signUpCookie(token, expiresAt)
+	cookie.Name = authCookieName
+	cookie.Path = "/"
+	return cookie
+}

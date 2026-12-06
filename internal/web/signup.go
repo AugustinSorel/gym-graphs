@@ -62,7 +62,7 @@ func (h *handler) submitSetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	email, err := account.GetVerifiedSignUpEmail(ctx, h.queries, account.SessionToken(cookie.Value))
 	if errors.Is(err, account.ErrSignUpSessionInvalid) {
@@ -92,7 +92,8 @@ func (h *handler) submitSetPassword(w http.ResponseWriter, r *http.Request) {
 			props.FormError = "The form is too large. Enter only your password."
 		}
 	} else {
-		switch err := account.ValidatePassword(r.PostForm.Get("password")); {
+		completed, err := account.CompleteSignUp(ctx, h.queries, account.SessionToken(cookie.Value), r.PostForm.Get("password"))
+		switch {
 		case errors.Is(err, account.ErrPasswordRequired):
 			props.PasswordError = "Enter your password."
 		case errors.Is(err, account.ErrPasswordInvalid):
@@ -101,12 +102,21 @@ func (h *handler) submitSetPassword(w http.ResponseWriter, r *http.Request) {
 			props.PasswordError = fmt.Sprintf("Use at least %d characters.", account.MinPasswordLength)
 		case errors.Is(err, account.ErrPasswordTooLong):
 			props.PasswordError = fmt.Sprintf("Use no more than %d characters.", account.MaxPasswordLength)
+		case errors.Is(err, account.ErrSignUpSessionInvalid):
+			redirect(w, r, "/sign-up")
+			return
+		case errors.Is(err, account.ErrEmailUnavailable):
+			status = http.StatusConflict
+			props.FormError = "This email address is no longer available. Sign in or start again with another email address."
 		case err == nil:
-			status = http.StatusNotImplemented
-			props.FormError = "Account creation is not available yet. Your account has not been created."
+			http.SetCookie(w, h.authCookie(completed.Token, completed.ExpiresAt))
+			http.SetCookie(w, h.signUpCookie("", time.Unix(1, 0)))
+			redirect(w, r, "/exercises")
+			return
 		default:
 			status = http.StatusInternalServerError
-			props.FormError = "We could not validate your password. Please try again."
+			slog.ErrorContext(r.Context(), "could not complete sign-up", "error", err)
+			props.FormError = "We could not create your account. Please try again."
 		}
 	}
 	templ.Handler(templates.SetPasswordForm(props), templ.WithStatus(status), renderError).ServeHTTP(w, r)

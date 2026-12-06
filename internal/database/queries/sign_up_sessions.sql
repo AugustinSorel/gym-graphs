@@ -42,3 +42,29 @@ WHERE id = sqlc.arg(id)
   AND secret_hash = sqlc.arg(secret_hash)
   AND isfinite(created_at)
   AND created_at > clock_timestamp() - (sqlc.arg(lifetime_seconds)::double precision * interval '1 second');
+
+-- name: CompleteSignUp :one
+WITH locked_session AS MATERIALIZED (
+    SELECT sign_up_sessions.id
+    FROM sign_up_sessions
+    WHERE sign_up_sessions.id = sqlc.arg(id)
+    FOR UPDATE
+), consumed_session AS (
+    DELETE FROM sign_up_sessions AS session
+    USING locked_session
+    WHERE session.id = locked_session.id
+      AND session.secret_hash = sqlc.arg(secret_hash)
+      AND session.email_address_verified_at IS NOT NULL
+      AND isfinite(session.created_at)
+      AND session.created_at > clock_timestamp() - (sqlc.arg(lifetime_seconds)::double precision * interval '1 second')
+    RETURNING session.email_address
+), created_user AS (
+    INSERT INTO users (email_address, name, password_hash, password_salt)
+    SELECT email_address, '', sqlc.arg(password_hash), sqlc.arg(password_salt)
+    FROM consumed_session
+    RETURNING id
+)
+INSERT INTO auth_sessions (user_id, secret_hash)
+SELECT created_user.id, sqlc.arg(auth_secret_hash)
+FROM created_user
+RETURNING id, created_at;

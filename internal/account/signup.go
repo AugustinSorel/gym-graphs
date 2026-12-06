@@ -12,11 +12,13 @@ import (
 	"github.com/AugustinSorel/gym-graphs/internal/database"
 	mailer "github.com/AugustinSorel/gym-graphs/internal/email"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var (
 	ErrEmailRequired             = errors.New("email address is required")
 	ErrEmailInvalid              = errors.New("email address is invalid")
+	ErrEmailUnavailable          = errors.New("email address is no longer available")
 	ErrSignUpSessionInvalid      = errors.New("sign-up session is invalid or expired")
 	ErrSignUpAlreadyVerified     = errors.New("sign-up email is already verified")
 	ErrVerificationCodeIncorrect = errors.New("verification code is incorrect")
@@ -29,6 +31,11 @@ type PendingSignUp struct {
 	Token          SessionToken
 	ExpiresAt      time.Time
 	EmailAvailable bool
+}
+
+type CompletedSignUp struct {
+	Token     SessionToken
+	ExpiresAt time.Time
 }
 
 type SignUpState uint8
@@ -80,6 +87,50 @@ func GetVerifiedSignUpEmail(ctx context.Context, queries *database.Queries, toke
 		return "", ErrSignUpSessionInvalid
 	}
 	return session.EmailAddress, nil
+}
+
+func CompleteSignUp(ctx context.Context, queries *database.Queries, token SessionToken, password string) (CompletedSignUp, error) {
+	id, secret, err := ParseSessionToken(string(token))
+	if err != nil {
+		return CompletedSignUp{}, ErrSignUpSessionInvalid
+	}
+	if err := ValidatePassword(password); err != nil {
+		return CompletedSignUp{}, err
+	}
+	passwordHash, salt, err := hashPassword(ctx, password)
+	if err != nil {
+		return CompletedSignUp{}, fmt.Errorf("hash sign-up password: %w", err)
+	}
+	secretHash := secret.Hash()
+	authSecret := NewSessionSecret()
+	authSecretHash := authSecret.Hash()
+	var session database.CompleteSignUpRow
+	err = queries.InTransaction(ctx, func(tx *database.Queries) error {
+		var err error
+		session, err = tx.CompleteSignUp(ctx, database.CompleteSignUpParams{
+			ID:              id,
+			SecretHash:      secretHash[:],
+			LifetimeSeconds: signUpSessionLifetime.Seconds(),
+			PasswordHash:    passwordHash,
+			PasswordSalt:    salt,
+			AuthSecretHash:  authSecretHash[:],
+		})
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return CompletedSignUp{}, ErrSignUpSessionInvalid
+	}
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" &&
+		(pgErr.ConstraintName == "users_email_address_key" || pgErr.ConstraintName == "users_email_address_lower_key") {
+		return CompletedSignUp{}, ErrEmailUnavailable
+	}
+	if err != nil {
+		return CompletedSignUp{}, fmt.Errorf("complete sign-up: %w", err)
+	}
+	return CompletedSignUp{
+		Token:     authSecret.Encode(session.ID),
+		ExpiresAt: session.CreatedAt.Time.Add(authSessionLifetime).UTC(),
+	}, nil
 }
 
 func VerifySignUpEmail(ctx context.Context, queries *database.Queries, token SessionToken, rawCode string) error {
@@ -150,8 +201,11 @@ func CancelSignUp(ctx context.Context, queries *database.Queries, token SessionT
 		LifetimeSeconds: signUpSessionLifetime.Seconds(),
 	})
 
-	if err != nil || deleted != 1 {
+	if err != nil {
 		return fmt.Errorf("cancel sign-up session: %w", err)
+	}
+	if deleted != 1 {
+		return ErrSignUpSessionChanged
 	}
 
 	return nil
