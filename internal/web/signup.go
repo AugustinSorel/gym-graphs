@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -51,6 +52,64 @@ func (h *handler) showSetPassword(w http.ResponseWriter, r *http.Request) {
 	if err := templates.SetPassword(email).Render(r.Context(), w); err != nil {
 		http.Error(w, "could not render set-password page", http.StatusInternalServerError)
 	}
+}
+
+func (h *handler) submitSetPassword(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	cookie, err := r.Cookie(signUpCookieName)
+	if err != nil {
+		redirect(w, r, "/sign-up")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	email, err := account.GetVerifiedSignUpEmail(ctx, h.queries, account.SessionToken(cookie.Value))
+	if errors.Is(err, account.ErrSignUpSessionInvalid) {
+		redirect(w, r, "/sign-up")
+		return
+	}
+	if err != nil {
+		slog.ErrorContext(r.Context(), "could not load sign-up session for password validation", "error", err)
+		http.Error(w, "could not load sign-up session", http.StatusInternalServerError)
+		return
+	}
+
+	renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {
+		slog.ErrorContext(r.Context(), "could not render set-password form", "error", err)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "could not render set-password form", http.StatusInternalServerError)
+		})
+	})
+	props := templates.SetPasswordFormProps{EmailAddress: email}
+	status := http.StatusUnprocessableEntity
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	if err := r.ParseForm(); err != nil {
+		status = http.StatusBadRequest
+		props.FormError = "The form could not be read. Please try again."
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+			status = http.StatusRequestEntityTooLarge
+			props.FormError = "The form is too large. Enter only your password."
+		}
+	} else {
+		switch err := account.ValidatePassword(r.PostForm.Get("password")); {
+		case errors.Is(err, account.ErrPasswordRequired):
+			props.PasswordError = "Enter your password."
+		case errors.Is(err, account.ErrPasswordInvalid):
+			props.PasswordError = "Enter a password containing valid Unicode characters."
+		case errors.Is(err, account.ErrPasswordTooShort):
+			props.PasswordError = fmt.Sprintf("Use at least %d characters.", account.MinPasswordLength)
+		case errors.Is(err, account.ErrPasswordTooLong):
+			props.PasswordError = fmt.Sprintf("Use no more than %d characters.", account.MaxPasswordLength)
+		case err == nil:
+			status = http.StatusNotImplemented
+			props.FormError = "Account creation is not available yet. Your account has not been created."
+		default:
+			status = http.StatusInternalServerError
+			props.FormError = "We could not validate your password. Please try again."
+		}
+	}
+	templ.Handler(templates.SetPasswordForm(props), templ.WithStatus(status), renderError).ServeHTTP(w, r)
 }
 
 func (h *handler) submitVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
