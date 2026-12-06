@@ -15,7 +15,6 @@ const cancelSignUpSession = `-- name: CancelSignUpSession :execrows
 DELETE FROM sign_up_sessions
 WHERE id = $1
   AND secret_hash = $2
-  AND email_address_verified_at IS NULL
   AND isfinite(created_at)
   AND created_at > clock_timestamp() - ($3::double precision * interval '1 second')
 `

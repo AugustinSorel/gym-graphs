@@ -145,10 +145,6 @@ func (h *handler) cancelSignUp(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	if err := account.CancelSignUp(ctx, h.queries, token); err != nil {
-		if errors.Is(err, account.ErrSignUpAlreadyVerified) {
-			redirect(w, r, "/sign-up/set-password")
-			return
-		}
 		status := http.StatusInternalServerError
 		props := templates.VerifyEmailAddressFormProps{FormError: "We could not cancel your sign-up. Please try again."}
 		if errors.Is(err, account.ErrSignUpSessionChanged) {

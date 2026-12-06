@@ -35,6 +35,5 @@ WHERE id = sqlc.arg(id)
 DELETE FROM sign_up_sessions
 WHERE id = sqlc.arg(id)
   AND secret_hash = sqlc.arg(secret_hash)
-  AND email_address_verified_at IS NULL
   AND isfinite(created_at)
   AND created_at > clock_timestamp() - (sqlc.arg(lifetime_seconds)::double precision * interval '1 second');

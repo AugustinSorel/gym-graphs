@@ -125,10 +125,6 @@ func CancelSignUp(ctx context.Context, queries *database.Queries, token SessionT
 		return nil
 	}
 
-	if session.EmailAddressVerifiedAt.Valid {
-		return ErrSignUpAlreadyVerified
-	}
-
 	deleted, err := queries.CancelSignUpSession(ctx, database.CancelSignUpSessionParams{
 		ID:              id,
 		SecretHash:      session.SecretHash,
