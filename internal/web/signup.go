@@ -19,6 +19,13 @@ func showSignUp(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func showVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := templates.VerifyEmailAddress().Render(r.Context(), w); err != nil {
+		http.Error(w, "could not render email verification page", http.StatusInternalServerError)
+	}
+}
+
 func (h *handler) submitSignUp(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {

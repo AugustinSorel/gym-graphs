@@ -1,6 +1,8 @@
 package templates
 
 import (
+	"strconv"
+
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/alert"
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/button"
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/input"
@@ -15,11 +17,27 @@ type SignUpFormProps struct {
 	FormError    string
 }
 
+type VerifyEmailAddressFormProps struct {
+	Code       string
+	CodeError  string
+	FormError  string
+	SuccessMsg string
+}
+
 templ SignUp() {
 	@Layout() {
 		@OnboardingLayout(EmailStepIndicator()) {
 			<h1 class="text-xl lg:text-5xl text-center">create an account</h1>
 			@SignUpForm(SignUpFormProps{})
+		}
+	}
+}
+
+templ VerifyEmailAddress() {
+	@Layout() {
+		@OnboardingLayout(VerifyEmailStepIndicator()) {
+			<h1 class="text-xl lg:text-5xl text-center">verify your email</h1>
+			@VerifyEmailAddressForm(VerifyEmailAddressFormProps{})
 		}
 	}
 }
@@ -139,5 +157,87 @@ templ SignUpForm(props SignUpFormProps) {
 				sign in
 			}
 		</p>
+	</form>
+}
+
+templ VerifyEmailAddressForm(props VerifyEmailAddressFormProps) {
+	<form
+		hx-post="/sign-up/verify-email-address"
+		hx-disable="find button[type='submit']"
+		hx-indicator="find button[type='submit']"
+		class="flex flex-col py-10 px-5 lg:px-10 gap-10"
+		hx-swap="outerHTML"
+	>
+		<label class="grid gap-1 has-[>[aria-invalid=true]]:text-destructive">
+			verification code:
+			@input.Input(input.Props{
+				Type:        "text",
+				Placeholder: "12345678",
+				Name:        "code",
+				Value:       props.Code,
+				Attributes: templ.Attributes{
+					"inputmode":    "numeric",
+					"aria-invalid": strconv.FormatBool(props.CodeError != ""),
+				},
+			})
+			if props.CodeError != "" {
+				<p class="text-destructive text-sm">
+					{ props.CodeError }
+				</p>
+			}
+		</label>
+		if props.FormError != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+				@alert.Title() {
+					something went wrong
+				}
+				@alert.Description() {
+					{ props.FormError }
+				}
+			}
+		}
+		if props.SuccessMsg != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantSuccess}) {
+				@alert.Title() {
+					verification code sent
+				}
+				@alert.Description() {
+					{ props.SuccessMsg }
+				}
+			}
+		}
+		@button.Button(button.Props{Type: button.TypeSubmit}) {
+			verify
+			@spinner.Spinner()
+		}
+		<div class="flex justify-between">
+			@button.Button(button.Props{
+				Variant: button.VariantLink,
+				Type:    button.TypeButton,
+				Attributes: templ.Attributes{
+					"hx-post":    "/sign-up/verify-email-address/resend",
+					"hx-disable": "this",
+					"hx-target":  "closest form",
+					"hx-swap":    "outerHTML",
+				},
+			}) {
+				resend verification code
+				@spinner.Spinner()
+			}
+			@button.Button(button.Props{
+				Variant: button.VariantLink,
+				Type:    button.TypeButton,
+				Class:   "ml-auto",
+				Attributes: templ.Attributes{
+					"hx-post":    "/sign-up/verify-email-address/cancel",
+					"hx-disable": "this",
+					"hx-target":  "closest form",
+					"hx-swap":    "outerHTML",
+				},
+			}) {
+				cancel
+				@spinner.Spinner()
+			}
+		</div>
 	</form>
 }

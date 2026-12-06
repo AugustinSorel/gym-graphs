@@ -7,6 +7,7 @@ type Variant string
 const (
 	VariantDefault     Variant = "default"
 	VariantDestructive Variant = "destructive"
+	VariantSuccess     Variant = "success"
 )
 
 type Props struct {
@@ -124,6 +125,8 @@ func variantClasses(variant Variant) string {
 	switch variant {
 	case VariantDestructive:
 		return "bg-destructive/15 border-2 border-destructive"
+	case VariantSuccess:
+		return "bg-success/15 border-2 border-success"
 	default:
 		return "cn-alert-variant-default"
 	}

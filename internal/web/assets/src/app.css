@@ -67,6 +67,7 @@
     oklch(50% 0.1783 28.7),
     oklch(83.45% 0.0677 22.01)
   );
+  --color-success: light-dark(oklch(51% 0.14 150), oklch(86% 0.09 155));
   --color-border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
   --color-input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
   --color-ring: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
