@@ -2,7 +2,6 @@ package account
 
 import (
 	"context"
-	"crypto/subtle"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -27,34 +26,36 @@ type PendingSignUp struct {
 	EmailAvailable bool
 }
 
-type SignUpSessionStatus struct {
-	Valid         bool
-	EmailVerified bool
-}
+type SignUpState uint8
 
-func GetSignUpSessionStatus(ctx context.Context, queries *database.Queries, token SessionToken) (SignUpSessionStatus, error) {
+const (
+	SignUpInvalid SignUpState = iota
+	SignUpEmailUnverified
+	SignUpEmailVerified
+)
+
+func GetSignUpState(ctx context.Context, queries *database.Queries, token SessionToken) (SignUpState, error) {
 	id, secret, err := ParseSessionToken(string(token))
 	if err != nil {
-		return SignUpSessionStatus{}, nil
+		return SignUpInvalid, nil
 	}
 
 	session, err := queries.GetSignUpSession(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return SignUpSessionStatus{}, nil
+		return SignUpInvalid, nil
 	}
 	if err != nil {
-		return SignUpSessionStatus{}, fmt.Errorf("get sign-up session: %w", err)
+		return SignUpInvalid, fmt.Errorf("get sign-up session: %w", err)
 	}
 
-	if !session.CreatedAt.Valid || session.CreatedAt.InfinityModifier != 0 || !time.Now().Before(session.CreatedAt.Time.Add(signUpSessionLifetime)) {
-		return SignUpSessionStatus{}, nil
-	}
-	hash := secret.Hash()
-	if subtle.ConstantTimeCompare(hash[:], session.SecretHash) != 1 {
-		return SignUpSessionStatus{}, nil
+	if !sessionCredentialsValid(secret, session.SecretHash, session.CreatedAt, signUpSessionLifetime) {
+		return SignUpInvalid, nil
 	}
 
-	return SignUpSessionStatus{Valid: true, EmailVerified: session.EmailAddressVerifiedAt.Valid}, nil
+	if session.EmailAddressVerifiedAt.Valid {
+		return SignUpEmailVerified, nil
+	}
+	return SignUpEmailUnverified, nil
 }
 
 type EmailSender interface {

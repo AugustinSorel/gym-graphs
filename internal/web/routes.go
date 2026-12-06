@@ -15,6 +15,8 @@ func NewRouter(assetFiles fs.FS, queries *database.Queries, env config.Environme
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(assetFiles)))
 	mux.Handle("GET /sign-up", h.requireGuest(http.HandlerFunc(showSignUp)))
 	mux.Handle("POST /sign-up", h.requireGuest(http.HandlerFunc(h.submitSignUp)))
-	mux.Handle("GET /sign-up/verify-email-address", h.requireGuest(h.requireUnverifiedSignUpSession(http.HandlerFunc(showVerifyEmailAddress))))
+	mux.Handle("GET /sign-up/verify-email-address", h.requireGuest(
+		h.requireSignUpState(account.SignUpEmailUnverified)(http.HandlerFunc(showVerifyEmailAddress)),
+	))
 	return mux
 }

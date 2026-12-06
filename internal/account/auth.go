@@ -2,7 +2,6 @@ package account
 
 import (
 	"context"
-	"crypto/subtle"
 	"errors"
 	"fmt"
 	"time"
@@ -28,10 +27,5 @@ func IsSignedIn(ctx context.Context, queries *database.Queries, token SessionTok
 		return false, fmt.Errorf("get authentication session: %w", err)
 	}
 
-	if !session.CreatedAt.Valid || session.CreatedAt.InfinityModifier != 0 || !time.Now().Before(session.CreatedAt.Time.Add(authSessionLifetime)) {
-		return false, nil
-	}
-
-	hash := secret.Hash()
-	return subtle.ConstantTimeCompare(hash[:], session.SecretHash) == 1, nil
+	return sessionCredentialsValid(secret, session.SecretHash, session.CreatedAt, authSessionLifetime), nil
 }

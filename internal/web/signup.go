@@ -72,11 +72,5 @@ func (h *handler) submitSignUp(w http.ResponseWriter, r *http.Request) {
 	slog.InfoContext(r.Context(), "created sign-up session")
 	http.SetCookie(w, h.signUpCookie(pending.Token, pending.ExpiresAt))
 
-	if r.Header.Get("HX-Request") == "true" {
-		w.Header().Set("HX-Redirect", "/sign-up/verify-email-address")
-		w.WriteHeader(http.StatusOK)
-		return
-	}
-
-	http.Redirect(w, r, "/sign-up/verify-email-address", http.StatusSeeOther)
+	redirect(w, r, "/sign-up/verify-email-address")
 }
