@@ -170,3 +170,39 @@ func (h *handler) cancelSignUp(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, h.signUpCookie("", time.Unix(1, 0)))
 	redirect(w, r, "/sign-up")
 }
+
+func (h *handler) resendSignUpCode(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	cookie, err := r.Cookie(signUpCookieName)
+	if err != nil {
+		redirect(w, r, "/sign-up")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	status := http.StatusOK
+	props := templates.VerifyEmailAddressFormProps{}
+	if err := account.ResendSignUpCode(ctx, h.queries, h.sender, account.SessionToken(cookie.Value)); err != nil {
+		switch {
+		case errors.Is(err, account.ErrSignUpSessionInvalid):
+			redirect(w, r, "/sign-up")
+			return
+		case errors.Is(err, account.ErrSignUpAlreadyVerified):
+			redirect(w, r, "/sign-up/set-password")
+			return
+		default:
+			status = http.StatusInternalServerError
+			slog.ErrorContext(r.Context(), "could not resend sign-up code", "error", err)
+			props.FormError = "We could not resend your verification code. Please try again."
+		}
+	} else {
+		props.SuccessMsg = "If this email address is available, a verification code has been sent. Check your inbox."
+	}
+	renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {
+		slog.ErrorContext(r.Context(), "could not render email verification form", "error", err)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "could not render email verification form", http.StatusInternalServerError)
+		})
+	})
+	templ.Handler(templates.VerifyEmailAddressForm(props), templ.WithStatus(status), renderError).ServeHTTP(w, r)
+}

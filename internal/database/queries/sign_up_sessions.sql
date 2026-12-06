@@ -11,6 +11,11 @@ SELECT secret_hash, created_at, email_address_verified_at
 FROM sign_up_sessions
 WHERE id = $1;
 
+-- name: GetSignUpSessionForResend :one
+SELECT secret_hash, created_at, email_address_verified_at, email_address_verification_code, email_address
+FROM sign_up_sessions
+WHERE id = $1;
+
 -- name: GetSignUpSessionForVerification :one
 SELECT secret_hash, created_at, email_address_verified_at, email_address_verification_code
 FROM sign_up_sessions

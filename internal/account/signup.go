@@ -146,6 +146,42 @@ type EmailSender interface {
 	Send(ctx context.Context, to string, message mailer.Message) error
 }
 
+func ResendSignUpCode(ctx context.Context, queries *database.Queries, sender EmailSender, token SessionToken) error {
+	id, secret, err := ParseSessionToken(string(token))
+	if err != nil {
+		return ErrSignUpSessionInvalid
+	}
+	session, err := queries.GetSignUpSessionForResend(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrSignUpSessionInvalid
+	}
+	if err != nil {
+		return fmt.Errorf("get sign-up session for resend: %w", err)
+	}
+	if !sessionCredentialsValid(secret, session.SecretHash, session.CreatedAt, signUpSessionLifetime) {
+		return ErrSignUpSessionInvalid
+	}
+	if session.EmailAddressVerifiedAt.Valid {
+		return ErrSignUpAlreadyVerified
+	}
+
+	exists, err := queries.EmailExists(ctx, session.EmailAddress)
+	if err != nil {
+		return fmt.Errorf("check email availability for resend: %w", err)
+	}
+	if exists {
+		return nil
+	}
+	message, err := mailer.SignUpCode(session.EmailAddressVerificationCode)
+	if err != nil {
+		return err
+	}
+	if err := sender.Send(ctx, session.EmailAddress, message); err != nil {
+		return fmt.Errorf("resend sign-up verification email: %w", err)
+	}
+	return nil
+}
+
 func BeginSignUp(ctx context.Context, queries *database.Queries, sender EmailSender, email string) (PendingSignUp, error) {
 	email = strings.TrimSpace(email)
 	if email == "" {
