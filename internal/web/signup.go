@@ -26,6 +26,40 @@ func showVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func submitVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {
+		slog.ErrorContext(r.Context(), "could not render email verification form", "error", err)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "could not render email verification form", http.StatusInternalServerError)
+		})
+	})
+
+	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+	if err := r.ParseForm(); err != nil {
+		status := http.StatusBadRequest
+		props := templates.VerifyEmailAddressFormProps{FormError: "The form could not be read. Please try again."}
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+			status = http.StatusRequestEntityTooLarge
+			props.FormError = "The form is too large. Enter only your verification code."
+		}
+		templ.Handler(templates.VerifyEmailAddressForm(props), templ.WithStatus(status), renderError).ServeHTTP(w, r)
+		return
+	}
+
+	props := templates.VerifyEmailAddressFormProps{Code: r.PostForm.Get("code")}
+	status := http.StatusOK
+	if _, err := account.ParseEmailVerificationCode(props.Code); err != nil {
+		status = http.StatusUnprocessableEntity
+		if errors.Is(err, account.ErrVerificationCodeRequired) {
+			props.CodeError = "Enter your verification code."
+		} else {
+			props.CodeError = "Enter a six-digit verification code."
+		}
+	}
+	templ.Handler(templates.VerifyEmailAddressForm(props), templ.WithStatus(status), renderError).ServeHTTP(w, r)
+}
+
 func (h *handler) submitSignUp(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {

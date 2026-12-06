@@ -738,7 +738,7 @@ func VerifyEmailAddressForm(props VerifyEmailAddressFormProps) templ.Component {
 		}
 		templ_7745c5c3_Err = input.Input(input.Props{
 			Type:        "text",
-			Placeholder: "12345678",
+			Placeholder: "123456",
 			Name:        "code",
 			Value:       props.Code,
 			Attributes: templ.Attributes{
