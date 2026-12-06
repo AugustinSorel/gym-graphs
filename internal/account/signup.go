@@ -20,7 +20,7 @@ var (
 	ErrSignUpSessionInvalid      = errors.New("sign-up session is invalid or expired")
 	ErrSignUpAlreadyVerified     = errors.New("sign-up email is already verified")
 	ErrVerificationCodeIncorrect = errors.New("verification code is incorrect")
-	ErrSignUpSessionChanged      = errors.New("sign-up session changed during verification")
+	ErrSignUpSessionChanged      = errors.New("sign-up session changed during operation")
 )
 
 const signUpSessionLifetime = 24 * time.Hour
@@ -102,6 +102,41 @@ func VerifySignUpEmail(ctx context.Context, queries *database.Queries, token Ses
 	})
 	if err != nil || updated != 1 {
 		return fmt.Errorf("verify sign-up session email: %w", err)
+	}
+
+	return nil
+}
+
+func CancelSignUp(ctx context.Context, queries *database.Queries, token SessionToken) error {
+	id, secret, err := ParseSessionToken(string(token))
+	if err != nil {
+		return nil
+	}
+
+	session, err := queries.GetSignUpSession(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("get sign-up session for cancellation: %w", err)
+	}
+
+	if !sessionCredentialsValid(secret, session.SecretHash, session.CreatedAt, signUpSessionLifetime) {
+		return nil
+	}
+
+	if session.EmailAddressVerifiedAt.Valid {
+		return ErrSignUpAlreadyVerified
+	}
+
+	deleted, err := queries.CancelSignUpSession(ctx, database.CancelSignUpSessionParams{
+		ID:              id,
+		SecretHash:      session.SecretHash,
+		LifetimeSeconds: signUpSessionLifetime.Seconds(),
+	})
+
+	if err != nil || deleted != 1 {
+		return fmt.Errorf("cancel sign-up session: %w", err)
 	}
 
 	return nil

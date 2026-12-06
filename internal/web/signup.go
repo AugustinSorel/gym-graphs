@@ -132,3 +132,41 @@ func (h *handler) submitSignUp(w http.ResponseWriter, r *http.Request) {
 
 	redirect(w, r, "/sign-up/verify-email-address")
 }
+
+func (h *handler) cancelSignUp(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+
+	var token account.SessionToken
+	if cookie, err := r.Cookie(signUpCookieName); err == nil {
+		token = account.SessionToken(cookie.Value)
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+
+	if err := account.CancelSignUp(ctx, h.queries, token); err != nil {
+		if errors.Is(err, account.ErrSignUpAlreadyVerified) {
+			redirect(w, r, "/sign-up/set-password")
+			return
+		}
+		status := http.StatusInternalServerError
+		props := templates.VerifyEmailAddressFormProps{FormError: "We could not cancel your sign-up. Please try again."}
+		if errors.Is(err, account.ErrSignUpSessionChanged) {
+			status = http.StatusConflict
+			props.FormError = "Your sign-up session changed. Please try again."
+		} else {
+			slog.ErrorContext(r.Context(), "could not cancel sign-up", "error", err)
+		}
+		renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {
+			slog.ErrorContext(r.Context(), "could not render email verification form", "error", err)
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				http.Error(w, "could not render email verification form", http.StatusInternalServerError)
+			})
+		})
+		templ.Handler(templates.VerifyEmailAddressForm(props), templ.WithStatus(status), renderError).ServeHTTP(w, r)
+		return
+	}
+
+	http.SetCookie(w, h.signUpCookie("", time.Unix(1, 0)))
+	redirect(w, r, "/sign-up")
+}

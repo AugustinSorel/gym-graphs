@@ -11,6 +11,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cancelSignUpSession = `-- name: CancelSignUpSession :execrows
+DELETE FROM sign_up_sessions
+WHERE id = $1
+  AND secret_hash = $2
+  AND email_address_verified_at IS NULL
+  AND isfinite(created_at)
+  AND created_at > clock_timestamp() - ($3::double precision * interval '1 second')
+`
+
+type CancelSignUpSessionParams struct {
+	ID              int32
+	SecretHash      []byte
+	LifetimeSeconds float64
+}
+
+func (q *Queries) CancelSignUpSession(ctx context.Context, arg CancelSignUpSessionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, cancelSignUpSession, arg.ID, arg.SecretHash, arg.LifetimeSeconds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createSignUpSession = `-- name: CreateSignUpSession :one
 INSERT INTO sign_up_sessions (
     secret_hash,
