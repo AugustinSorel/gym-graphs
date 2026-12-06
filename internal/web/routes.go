@@ -4,12 +4,13 @@ import (
 	"io/fs"
 	"net/http"
 
+	"github.com/AugustinSorel/gym-graphs/internal/account"
 	"github.com/AugustinSorel/gym-graphs/internal/config"
 	"github.com/AugustinSorel/gym-graphs/internal/database"
 )
 
-func NewRouter(assetFiles fs.FS, queries *database.Queries, env config.Environment) http.Handler {
-	h := &handler{queries: queries, env: env}
+func NewRouter(assetFiles fs.FS, queries *database.Queries, env config.Environment, sender account.EmailSender) http.Handler {
+	h := &handler{queries: queries, env: env, sender: sender}
 	mux := http.NewServeMux()
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(assetFiles)))
 	mux.Handle("GET /sign-up", h.requireGuest(http.HandlerFunc(showSignUp)))

@@ -42,9 +42,9 @@ func (h *handler) submitSignUp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	props := templates.SignUpFormProps{EmailAddress: r.PostForm.Get("email_address")}
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	pending, err := account.BeginSignUp(ctx, h.queries, props.EmailAddress)
+	pending, err := account.BeginSignUp(ctx, h.queries, h.sender, props.EmailAddress)
 	if err != nil {
 		status := http.StatusUnprocessableEntity
 		switch {

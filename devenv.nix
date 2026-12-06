@@ -3,6 +3,7 @@
 {
   env = {
     PORT = 8000;
+    APP_ENV = "development";
 
     GOOSE_DRIVER = "postgres";
     GOOSE_DBSTRING = config.env.DATABASE_URL;
@@ -29,9 +30,9 @@
     enable = true;
   };
 
-  # services.mailpit = {
-  #   enable = true;
-  # };
+  services.mailpit = {
+    enable = true;
+  };
 
   services.postgres = {
     enable = true;

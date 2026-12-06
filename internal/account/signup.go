@@ -2,15 +2,14 @@ package account
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
-	"math/big"
 	"net/mail"
 	"strings"
 	"time"
 
 	"github.com/AugustinSorel/gym-graphs/internal/database"
+	mailer "github.com/AugustinSorel/gym-graphs/internal/email"
 )
 
 var (
@@ -26,7 +25,11 @@ type PendingSignUp struct {
 	EmailAvailable bool
 }
 
-func BeginSignUp(ctx context.Context, queries *database.Queries, email string) (PendingSignUp, error) {
+type EmailSender interface {
+	Send(ctx context.Context, to string, message mailer.Message) error
+}
+
+func BeginSignUp(ctx context.Context, queries *database.Queries, sender EmailSender, email string) (PendingSignUp, error) {
 	email = strings.TrimSpace(email)
 	if email == "" {
 		return PendingSignUp{}, ErrEmailRequired
@@ -44,7 +47,7 @@ func BeginSignUp(ctx context.Context, queries *database.Queries, email string) (
 
 	secret := NewSessionSecret()
 	secretHash := secret.Hash()
-	code, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	verificationCode, err := NewEmailVerificationCode()
 	if err != nil {
 		return PendingSignUp{}, fmt.Errorf("generate sign-up verification code: %w", err)
 	}
@@ -52,10 +55,19 @@ func BeginSignUp(ctx context.Context, queries *database.Queries, email string) (
 	session, err := queries.CreateSignUpSession(ctx, database.CreateSignUpSessionParams{
 		SecretHash:                   secretHash[:],
 		EmailAddress:                 email,
-		EmailAddressVerificationCode: fmt.Sprintf("%06d", code.Int64()),
+		EmailAddressVerificationCode: string(verificationCode),
 	})
 	if err != nil {
 		return PendingSignUp{}, fmt.Errorf("create sign-up session: %w", err)
+	}
+	if !exists {
+		message, err := mailer.SignUpCode(string(verificationCode))
+		if err != nil {
+			return PendingSignUp{}, err
+		}
+		if err := sender.Send(ctx, email, message); err != nil {
+			return PendingSignUp{}, fmt.Errorf("send sign-up verification email: %w", err)
+		}
 	}
 
 	return PendingSignUp{
