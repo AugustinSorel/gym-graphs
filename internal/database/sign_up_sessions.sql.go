@@ -56,3 +56,59 @@ func (q *Queries) GetSignUpSession(ctx context.Context, id int32) (GetSignUpSess
 	err := row.Scan(&i.SecretHash, &i.CreatedAt, &i.EmailAddressVerifiedAt)
 	return i, err
 }
+
+const getSignUpSessionForVerification = `-- name: GetSignUpSessionForVerification :one
+SELECT secret_hash, created_at, email_address_verified_at, email_address_verification_code
+FROM sign_up_sessions
+WHERE id = $1
+`
+
+type GetSignUpSessionForVerificationRow struct {
+	SecretHash                   []byte
+	CreatedAt                    pgtype.Timestamptz
+	EmailAddressVerifiedAt       pgtype.Timestamptz
+	EmailAddressVerificationCode string
+}
+
+func (q *Queries) GetSignUpSessionForVerification(ctx context.Context, id int32) (GetSignUpSessionForVerificationRow, error) {
+	row := q.db.QueryRow(ctx, getSignUpSessionForVerification, id)
+	var i GetSignUpSessionForVerificationRow
+	err := row.Scan(
+		&i.SecretHash,
+		&i.CreatedAt,
+		&i.EmailAddressVerifiedAt,
+		&i.EmailAddressVerificationCode,
+	)
+	return i, err
+}
+
+const verifySignUpSessionEmail = `-- name: VerifySignUpSessionEmail :execrows
+UPDATE sign_up_sessions
+SET email_address_verified_at = clock_timestamp()
+WHERE id = $1
+  AND secret_hash = $2
+  AND email_address_verification_code = $3
+  AND email_address_verified_at IS NULL
+  AND isfinite(created_at)
+  AND created_at > clock_timestamp() - ($4::double precision * interval '1 second')
+`
+
+type VerifySignUpSessionEmailParams struct {
+	ID                           int32
+	SecretHash                   []byte
+	EmailAddressVerificationCode string
+	LifetimeSeconds              float64
+}
+
+func (q *Queries) VerifySignUpSessionEmail(ctx context.Context, arg VerifySignUpSessionEmailParams) (int64, error) {
+	result, err := q.db.Exec(ctx, verifySignUpSessionEmail,
+		arg.ID,
+		arg.SecretHash,
+		arg.EmailAddressVerificationCode,
+		arg.LifetimeSeconds,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}

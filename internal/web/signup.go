@@ -26,7 +26,7 @@ func showVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func submitVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
+func (h *handler) submitVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {
 		slog.ErrorContext(r.Context(), "could not render email verification form", "error", err)
@@ -48,16 +48,40 @@ func submitVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
 	}
 
 	props := templates.VerifyEmailAddressFormProps{Code: r.PostForm.Get("code")}
-	status := http.StatusOK
-	if _, err := account.ParseEmailVerificationCode(props.Code); err != nil {
-		status = http.StatusUnprocessableEntity
-		if errors.Is(err, account.ErrVerificationCodeRequired) {
-			props.CodeError = "Enter your verification code."
-		} else {
-			props.CodeError = "Enter a six-digit verification code."
-		}
+	cookie, err := r.Cookie(signUpCookieName)
+	if err != nil {
+		redirect(w, r, "/sign-up")
+		return
 	}
-	templ.Handler(templates.VerifyEmailAddressForm(props), templ.WithStatus(status), renderError).ServeHTTP(w, r)
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	if err := account.VerifySignUpEmail(ctx, h.queries, account.SessionToken(cookie.Value), props.Code); err != nil {
+		status := http.StatusUnprocessableEntity
+		switch {
+		case errors.Is(err, account.ErrVerificationCodeRequired):
+			props.CodeError = "Enter your verification code."
+		case errors.Is(err, account.ErrVerificationCodeInvalid):
+			props.CodeError = "Enter a six-digit verification code."
+		case errors.Is(err, account.ErrVerificationCodeIncorrect):
+			props.CodeError = "The verification code is incorrect."
+		case errors.Is(err, account.ErrSignUpSessionInvalid):
+			redirect(w, r, "/sign-up")
+			return
+		case errors.Is(err, account.ErrSignUpAlreadyVerified):
+			redirect(w, r, "/sign-up/set-password")
+			return
+		case errors.Is(err, account.ErrSignUpSessionChanged):
+			status = http.StatusConflict
+			props.FormError = "Your sign-up session changed. Please try again."
+		default:
+			status = http.StatusInternalServerError
+			slog.ErrorContext(r.Context(), "could not verify sign-up email", "error", err)
+			props.FormError = "We could not verify your email address. Please try again."
+		}
+		templ.Handler(templates.VerifyEmailAddressForm(props), templ.WithStatus(status), renderError).ServeHTTP(w, r)
+		return
+	}
+	redirect(w, r, "/sign-up/set-password")
 }
 
 func (h *handler) submitSignUp(w http.ResponseWriter, r *http.Request) {

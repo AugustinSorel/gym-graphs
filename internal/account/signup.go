@@ -2,6 +2,7 @@ package account
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -14,8 +15,12 @@ import (
 )
 
 var (
-	ErrEmailRequired = errors.New("email address is required")
-	ErrEmailInvalid  = errors.New("email address is invalid")
+	ErrEmailRequired             = errors.New("email address is required")
+	ErrEmailInvalid              = errors.New("email address is invalid")
+	ErrSignUpSessionInvalid      = errors.New("sign-up session is invalid or expired")
+	ErrSignUpAlreadyVerified     = errors.New("sign-up email is already verified")
+	ErrVerificationCodeIncorrect = errors.New("verification code is incorrect")
+	ErrSignUpSessionChanged      = errors.New("sign-up session changed during verification")
 )
 
 const signUpSessionLifetime = 24 * time.Hour
@@ -56,6 +61,50 @@ func GetSignUpState(ctx context.Context, queries *database.Queries, token Sessio
 		return SignUpEmailVerified, nil
 	}
 	return SignUpEmailUnverified, nil
+}
+
+func VerifySignUpEmail(ctx context.Context, queries *database.Queries, token SessionToken, rawCode string) error {
+	code, err := ParseEmailVerificationCode(rawCode)
+	if err != nil {
+		return err
+	}
+
+	id, secret, err := ParseSessionToken(string(token))
+	if err != nil {
+		return ErrSignUpSessionInvalid
+	}
+
+	session, err := queries.GetSignUpSessionForVerification(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrSignUpSessionInvalid
+	}
+	if err != nil {
+		return fmt.Errorf("get sign-up session for verification: %w", err)
+	}
+
+	if !sessionCredentialsValid(secret, session.SecretHash, session.CreatedAt, signUpSessionLifetime) {
+		return ErrSignUpSessionInvalid
+	}
+
+	if session.EmailAddressVerifiedAt.Valid {
+		return ErrSignUpAlreadyVerified
+	}
+
+	if subtle.ConstantTimeCompare([]byte(code), []byte(session.EmailAddressVerificationCode)) != 1 {
+		return ErrVerificationCodeIncorrect
+	}
+
+	updated, err := queries.VerifySignUpSessionEmail(ctx, database.VerifySignUpSessionEmailParams{
+		ID:                           id,
+		SecretHash:                   session.SecretHash,
+		EmailAddressVerificationCode: string(code),
+		LifetimeSeconds:              signUpSessionLifetime.Seconds(),
+	})
+	if err != nil || updated != 1 {
+		return fmt.Errorf("verify sign-up session email: %w", err)
+	}
+
+	return nil
 }
 
 type EmailSender interface {

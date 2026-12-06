@@ -10,3 +10,18 @@ RETURNING id, created_at;
 SELECT secret_hash, created_at, email_address_verified_at
 FROM sign_up_sessions
 WHERE id = $1;
+
+-- name: GetSignUpSessionForVerification :one
+SELECT secret_hash, created_at, email_address_verified_at, email_address_verification_code
+FROM sign_up_sessions
+WHERE id = $1;
+
+-- name: VerifySignUpSessionEmail :execrows
+UPDATE sign_up_sessions
+SET email_address_verified_at = clock_timestamp()
+WHERE id = sqlc.arg(id)
+  AND secret_hash = sqlc.arg(secret_hash)
+  AND email_address_verification_code = sqlc.arg(email_address_verification_code)
+  AND email_address_verified_at IS NULL
+  AND isfinite(created_at)
+  AND created_at > clock_timestamp() - (sqlc.arg(lifetime_seconds)::double precision * interval '1 second');
