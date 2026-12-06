@@ -2,6 +2,7 @@ package account
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/AugustinSorel/gym-graphs/internal/database"
 	mailer "github.com/AugustinSorel/gym-graphs/internal/email"
+	"github.com/jackc/pgx/v5"
 )
 
 var (
@@ -23,6 +25,36 @@ type PendingSignUp struct {
 	Token          SessionToken
 	ExpiresAt      time.Time
 	EmailAvailable bool
+}
+
+type SignUpSessionStatus struct {
+	Valid         bool
+	EmailVerified bool
+}
+
+func GetSignUpSessionStatus(ctx context.Context, queries *database.Queries, token SessionToken) (SignUpSessionStatus, error) {
+	id, secret, err := ParseSessionToken(string(token))
+	if err != nil {
+		return SignUpSessionStatus{}, nil
+	}
+
+	session, err := queries.GetSignUpSession(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return SignUpSessionStatus{}, nil
+	}
+	if err != nil {
+		return SignUpSessionStatus{}, fmt.Errorf("get sign-up session: %w", err)
+	}
+
+	if !session.CreatedAt.Valid || session.CreatedAt.InfinityModifier != 0 || !time.Now().Before(session.CreatedAt.Time.Add(signUpSessionLifetime)) {
+		return SignUpSessionStatus{}, nil
+	}
+	hash := secret.Hash()
+	if subtle.ConstantTimeCompare(hash[:], session.SecretHash) != 1 {
+		return SignUpSessionStatus{}, nil
+	}
+
+	return SignUpSessionStatus{Valid: true, EmailVerified: session.EmailAddressVerifiedAt.Valid}, nil
 }
 
 type EmailSender interface {

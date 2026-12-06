@@ -37,3 +37,22 @@ func (q *Queries) CreateSignUpSession(ctx context.Context, arg CreateSignUpSessi
 	err := row.Scan(&i.ID, &i.CreatedAt)
 	return i, err
 }
+
+const getSignUpSession = `-- name: GetSignUpSession :one
+SELECT secret_hash, created_at, email_address_verified_at
+FROM sign_up_sessions
+WHERE id = $1
+`
+
+type GetSignUpSessionRow struct {
+	SecretHash             []byte
+	CreatedAt              pgtype.Timestamptz
+	EmailAddressVerifiedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetSignUpSession(ctx context.Context, id int32) (GetSignUpSessionRow, error) {
+	row := q.db.QueryRow(ctx, getSignUpSession, id)
+	var i GetSignUpSessionRow
+	err := row.Scan(&i.SecretHash, &i.CreatedAt, &i.EmailAddressVerifiedAt)
+	return i, err
+}
