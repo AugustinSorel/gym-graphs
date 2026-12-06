@@ -31,10 +31,12 @@ func BeginSignUp(ctx context.Context, queries *database.Queries, email string) (
 	if email == "" {
 		return PendingSignUp{}, ErrEmailRequired
 	}
+
 	address, err := mail.ParseAddress(email)
 	if err != nil || address.Address != email {
 		return PendingSignUp{}, ErrEmailInvalid
 	}
+
 	exists, err := queries.EmailExists(ctx, email)
 	if err != nil {
 		return PendingSignUp{}, fmt.Errorf("check email availability: %w", err)
@@ -55,6 +57,7 @@ func BeginSignUp(ctx context.Context, queries *database.Queries, email string) (
 	if err != nil {
 		return PendingSignUp{}, fmt.Errorf("create sign-up session: %w", err)
 	}
+
 	return PendingSignUp{
 		Token:          secret.Encode(session.ID),
 		ExpiresAt:      session.CreatedAt.Time.Add(signUpSessionLifetime).UTC(),
