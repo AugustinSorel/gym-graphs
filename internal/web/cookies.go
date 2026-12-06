@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	authCookieName   = "auth_session"
 	signUpCookieName = "sign_up_session"
 	signUpCookiePath = "/sign-up"
 )
