@@ -1,10 +1,8 @@
 package templates
 
 import (
-	"fmt"
 	"strconv"
 
-	"github.com/AugustinSorel/gym-graphs/internal/account"
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/alert"
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/button"
 	"github.com/AugustinSorel/gym-graphs/internal/web/components/input"
@@ -206,9 +204,6 @@ templ SetPasswordForm(props SetPasswordFormProps) {
 					"aria-describedby": descriptionID,
 				},
 			})
-			<p id="password-help" class="text-muted-foreground text-sm">
-				{ fmt.Sprintf("Use %d-%d characters. Spaces and Unicode are allowed.", account.MinPasswordLength, account.MaxPasswordLength) }
-			</p>
 			if props.PasswordError != "" {
 				<p id="password-error" role="alert" class="text-destructive text-sm">
 					{ props.PasswordError }
