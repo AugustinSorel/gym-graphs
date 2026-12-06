@@ -63,7 +63,7 @@ func main() {
 		sender = &email.SMTP{Host: cfg.SMTP.Host, Port: cfg.SMTP.Port, From: cfg.SMTP.From}
 	}
 
-	router := web.NewRouter(assetFiles, database.New(pool), cfg.Env, sender)
+	router := web.NewRouter(assetFiles, database.New(pool), pool, cfg.Env, sender)
 
 	if err := run(logger, cfg.Server, router); err != nil {
 		logger.Error("API stopped with an error", "error", err)

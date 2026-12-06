@@ -9,8 +9,8 @@ import (
 	"github.com/AugustinSorel/gym-graphs/internal/database"
 )
 
-func NewRouter(assetFiles fs.FS, queries *database.Queries, env config.Environment, sender account.EmailSender) http.Handler {
-	h := &handler{queries: queries, env: env, sender: sender}
+func NewRouter(assetFiles fs.FS, queries *database.Queries, transactions database.TransactionBeginner, env config.Environment, sender account.EmailSender) http.Handler {
+	h := &handler{queries: queries, transactions: transactions, env: env, sender: sender}
 	mux := http.NewServeMux()
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(assetFiles)))
 	mux.Handle("GET /sign-up", h.requireGuest(http.HandlerFunc(showSignUp)))

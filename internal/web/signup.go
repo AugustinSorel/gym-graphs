@@ -92,7 +92,7 @@ func (h *handler) submitSetPassword(w http.ResponseWriter, r *http.Request) {
 			props.FormError = "The form is too large. Enter only your password."
 		}
 	} else {
-		completed, err := account.CompleteSignUp(ctx, h.queries, account.SessionToken(cookie.Value), r.PostForm.Get("password"))
+		completed, err := account.CompleteSignUp(ctx, h.transactions, account.SessionToken(cookie.Value), r.PostForm.Get("password"))
 		switch {
 		case errors.Is(err, account.ErrPasswordRequired):
 			props.PasswordError = "Enter your password."

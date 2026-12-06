@@ -89,7 +89,7 @@ func GetVerifiedSignUpEmail(ctx context.Context, queries *database.Queries, toke
 	return session.EmailAddress, nil
 }
 
-func CompleteSignUp(ctx context.Context, queries *database.Queries, token SessionToken, password string) (CompletedSignUp, error) {
+func CompleteSignUp(ctx context.Context, db database.TransactionBeginner, token SessionToken, password string) (CompletedSignUp, error) {
 	id, secret, err := ParseSessionToken(string(token))
 	if err != nil {
 		return CompletedSignUp{}, ErrSignUpSessionInvalid
@@ -104,18 +104,13 @@ func CompleteSignUp(ctx context.Context, queries *database.Queries, token Sessio
 	secretHash := secret.Hash()
 	authSecret := NewSessionSecret()
 	authSecretHash := authSecret.Hash()
-	var session database.CompleteSignUpRow
-	err = queries.InTransaction(ctx, func(tx *database.Queries) error {
-		var err error
-		session, err = tx.CompleteSignUp(ctx, database.CompleteSignUpParams{
-			ID:              id,
-			SecretHash:      secretHash[:],
-			LifetimeSeconds: signUpSessionLifetime.Seconds(),
-			PasswordHash:    passwordHash,
-			PasswordSalt:    salt,
-			AuthSecretHash:  authSecretHash[:],
-		})
-		return err
+	session, err := database.CompleteSignUpTransaction(ctx, db, database.CompleteSignUpParams{
+		ID:              id,
+		SecretHash:      secretHash[:],
+		LifetimeSeconds: signUpSessionLifetime.Seconds(),
+		PasswordHash:    passwordHash,
+		PasswordSalt:    salt,
+		AuthSecretHash:  authSecretHash[:],
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return CompletedSignUp{}, ErrSignUpSessionInvalid

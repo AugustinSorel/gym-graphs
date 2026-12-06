@@ -7,7 +7,8 @@ import (
 )
 
 type handler struct {
-	queries *database.Queries
-	env     config.Environment
-	sender  account.EmailSender
+	queries      *database.Queries
+	transactions database.TransactionBeginner
+	env          config.Environment
+	sender       account.EmailSender
 }
