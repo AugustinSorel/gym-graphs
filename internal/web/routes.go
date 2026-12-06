@@ -25,5 +25,8 @@ func NewRouter(assetFiles fs.FS, queries *database.Queries, env config.Environme
 	mux.Handle("POST /sign-up/verify-email-address/resend", h.requireGuest(
 		h.requireSignUpState(account.SignUpEmailUnverified)(http.HandlerFunc(h.resendSignUpCode)),
 	))
+	mux.Handle("GET /sign-up/set-password", h.requireGuest(
+		h.requireSignUpState(account.SignUpEmailVerified)(http.HandlerFunc(h.showSetPassword)),
+	))
 	return mux
 }

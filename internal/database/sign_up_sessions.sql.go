@@ -106,6 +106,31 @@ func (q *Queries) GetSignUpSessionForResend(ctx context.Context, id int32) (GetS
 	return i, err
 }
 
+const getSignUpSessionForSetPassword = `-- name: GetSignUpSessionForSetPassword :one
+SELECT secret_hash, created_at, email_address_verified_at, email_address
+FROM sign_up_sessions
+WHERE id = $1
+`
+
+type GetSignUpSessionForSetPasswordRow struct {
+	SecretHash             []byte
+	CreatedAt              pgtype.Timestamptz
+	EmailAddressVerifiedAt pgtype.Timestamptz
+	EmailAddress           string
+}
+
+func (q *Queries) GetSignUpSessionForSetPassword(ctx context.Context, id int32) (GetSignUpSessionForSetPasswordRow, error) {
+	row := q.db.QueryRow(ctx, getSignUpSessionForSetPassword, id)
+	var i GetSignUpSessionForSetPasswordRow
+	err := row.Scan(
+		&i.SecretHash,
+		&i.CreatedAt,
+		&i.EmailAddressVerifiedAt,
+		&i.EmailAddress,
+	)
+	return i, err
+}
+
 const getSignUpSessionForVerification = `-- name: GetSignUpSessionForVerification :one
 SELECT secret_hash, created_at, email_address_verified_at, email_address_verification_code
 FROM sign_up_sessions

@@ -26,6 +26,33 @@ func showVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h *handler) showSetPassword(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie(signUpCookieName)
+	if err != nil {
+		redirect(w, r, "/sign-up")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+
+	email, err := account.GetVerifiedSignUpEmail(ctx, h.queries, account.SessionToken(cookie.Value))
+	if errors.Is(err, account.ErrSignUpSessionInvalid) {
+		redirect(w, r, "/sign-up")
+		return
+	}
+	if err != nil {
+		slog.ErrorContext(r.Context(), "could not load set-password page", "error", err)
+		http.Error(w, "could not load set-password page", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := templates.SetPassword(email).Render(r.Context(), w); err != nil {
+		http.Error(w, "could not render set-password page", http.StatusInternalServerError)
+	}
+}
+
 func (h *handler) submitVerifyEmailAddress(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	renderError := templ.WithErrorHandler(func(r *http.Request, err error) http.Handler {

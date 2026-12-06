@@ -21,6 +21,11 @@ SELECT secret_hash, created_at, email_address_verified_at, email_address_verific
 FROM sign_up_sessions
 WHERE id = $1;
 
+-- name: GetSignUpSessionForSetPassword :one
+SELECT secret_hash, created_at, email_address_verified_at, email_address
+FROM sign_up_sessions
+WHERE id = $1;
+
 -- name: VerifySignUpSessionEmail :execrows
 UPDATE sign_up_sessions
 SET email_address_verified_at = clock_timestamp()

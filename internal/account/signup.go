@@ -63,6 +63,25 @@ func GetSignUpState(ctx context.Context, queries *database.Queries, token Sessio
 	return SignUpEmailUnverified, nil
 }
 
+func GetVerifiedSignUpEmail(ctx context.Context, queries *database.Queries, token SessionToken) (string, error) {
+	id, secret, err := ParseSessionToken(string(token))
+	if err != nil {
+		return "", ErrSignUpSessionInvalid
+	}
+
+	session, err := queries.GetSignUpSessionForSetPassword(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrSignUpSessionInvalid
+	}
+	if err != nil {
+		return "", fmt.Errorf("get sign-up session for setting password: %w", err)
+	}
+	if !sessionCredentialsValid(secret, session.SecretHash, session.CreatedAt, signUpSessionLifetime) || !session.EmailAddressVerifiedAt.Valid {
+		return "", ErrSignUpSessionInvalid
+	}
+	return session.EmailAddress, nil
+}
+
 func VerifySignUpEmail(ctx context.Context, queries *database.Queries, token SessionToken, rawCode string) error {
 	code, err := ParseEmailVerificationCode(rawCode)
 	if err != nil {

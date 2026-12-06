@@ -24,6 +24,12 @@ type VerifyEmailAddressFormProps struct {
 	SuccessMsg string
 }
 
+type SetPasswordFormProps struct {
+	EmailAddress  string
+	PasswordError string
+	FormError     string
+}
+
 templ SignUp() {
 	@Layout() {
 		@OnboardingLayout(EmailStepIndicator()) {
@@ -38,6 +44,15 @@ templ VerifyEmailAddress() {
 		@OnboardingLayout(VerifyEmailStepIndicator()) {
 			<h1 class="text-xl lg:text-5xl text-center">verify your email</h1>
 			@VerifyEmailAddressForm(VerifyEmailAddressFormProps{})
+		}
+	}
+}
+
+templ SetPassword(emailAddress string) {
+	@Layout() {
+		@OnboardingLayout(SetPasswordStepIndicator()) {
+			<h1 class="text-xl lg:text-5xl text-center">set your password</h1>
+			@SetPasswordForm(SetPasswordFormProps{EmailAddress: emailAddress})
 		}
 	}
 }
@@ -157,6 +172,67 @@ templ SignUpForm(props SignUpFormProps) {
 				sign in
 			}
 		</p>
+	</form>
+}
+
+templ SetPasswordForm(props SetPasswordFormProps) {
+	<form
+		action="/sign-up/set-password"
+		method="post"
+		hx-post="/sign-up/set-password"
+		hx-disable="find button[type='submit']"
+		hx-indicator="find button[type='submit']"
+		class="flex flex-col py-10 px-5 lg:px-10 gap-10"
+		hx-swap="outerHTML"
+	>
+		<input type="hidden" name="email" autocomplete="email" value={ props.EmailAddress }/>
+		<label class="grid gap-1 has-[>[aria-invalid=true]]:text-destructive">
+			password:
+			@input.Input(input.Props{
+				ID:          "password",
+				Type:        "password",
+				Placeholder: "********",
+				Name:        "password",
+				Required:    true,
+				Attributes: templ.Attributes{
+					"autocomplete": "new-password",
+					"aria-invalid": strconv.FormatBool(props.PasswordError != ""),
+				},
+			})
+			if props.PasswordError != "" {
+				<p id="password-error" role="alert" class="text-destructive text-sm">
+					{ props.PasswordError }
+				</p>
+			}
+		</label>
+		if props.FormError != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+				@alert.Title() {
+					something went wrong
+				}
+				@alert.Description() {
+					{ props.FormError }
+				}
+			}
+		}
+		@button.Button(button.Props{Type: button.TypeSubmit}) {
+			set password
+			@spinner.Spinner()
+		}
+		@button.Button(button.Props{
+			Variant: button.VariantLink,
+			Type:    button.TypeButton,
+			Class:   "ml-auto",
+			Attributes: templ.Attributes{
+				"hx-post":    "/sign-up/verify-email-address/cancel",
+				"hx-disable": "this",
+				"hx-target":  "closest form",
+				"hx-swap":    "outerHTML",
+			},
+		}) {
+			cancel
+			@spinner.Spinner()
+		}
 	</form>
 }
 
