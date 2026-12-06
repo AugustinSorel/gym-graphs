@@ -3,6 +3,8 @@ package web
 import (
 	"net/http"
 	"time"
+
+	"github.com/AugustinSorel/gym-graphs/internal/account"
 )
 
 const (
@@ -10,14 +12,14 @@ const (
 	signUpCookiePath = "/sign-up"
 )
 
-func (h *handler) signUpCookie(token string, expiresAt time.Time) *http.Cookie {
+func (h *handler) signUpCookie(token account.SessionToken, expiresAt time.Time) *http.Cookie {
 	maxAge := int(time.Until(expiresAt).Seconds())
 	if maxAge <= 0 {
 		maxAge = -1
 	}
 	return &http.Cookie{
 		Name:     signUpCookieName,
-		Value:    token,
+		Value:    string(token),
 		Path:     signUpCookiePath,
 		Expires:  expiresAt,
 		MaxAge:   maxAge,

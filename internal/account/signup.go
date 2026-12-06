@@ -21,7 +21,7 @@ var (
 const signUpSessionLifetime = 24 * time.Hour
 
 type PendingSignUp struct {
-	Token          string
+	Token          SessionToken
 	ExpiresAt      time.Time
 	EmailAvailable bool
 }
