@@ -277,11 +277,20 @@
   .min-w-0 {
     min-width: 0px;
   }
+  .flex-shrink {
+    flex-shrink: 1;
+  }
   .shrink-0 {
     flex-shrink: 0;
   }
+  .border-collapse {
+    border-collapse: collapse;
+  }
   .transform {
     transform: var(--tw-rotate-x, ) var(--tw-rotate-y, ) var(--tw-rotate-z, ) var(--tw-skew-x, ) var(--tw-skew-y, );
+  }
+  .resize {
+    resize: both;
   }
   .grid-rows-\[1fr_auto_1fr\] {
     grid-template-rows: 1fr auto 1fr;
@@ -365,6 +374,12 @@
   .bg-current {
     background-color: currentcolor;
   }
+  .bg-destructive {
+    background-color: light-dark(
+    oklch(50% 0.1783 28.7),
+    oklch(83.45% 0.0677 22.01)
+  );
+  }
   .bg-destructive\/10 {
     background-color: color-mix(in oklab, light-dark(
     oklch(50% 0.1783 28.7),
@@ -391,6 +406,9 @@
   }
   .bg-secondary {
     background-color: light-dark(oklch(94% 0 0), oklch(14.5% 0 0));
+  }
+  .bg-success {
+    background-color: light-dark(oklch(51% 0.14 150), oklch(86% 0.09 155));
   }
   .bg-success\/15 {
     background-color: color-mix(in oklab, light-dark(oklch(51% 0.14 150), oklch(86% 0.09 155)) 15%, transparent);

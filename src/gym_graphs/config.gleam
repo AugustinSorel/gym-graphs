@@ -30,30 +30,21 @@ pub fn load() -> Result(Config, Nil) {
   use secret_key_base <- result.try(envoy.get("SECRET_KEY_BASE"))
   use database_url <- result.try(envoy.get("DATABASE_URL"))
 
-  use env <- result.try(load_env())
-  use mailer <- result.try(load_mailer(env))
+  use env <- result.try(envoy.get("ENV") |> result.try(parse_env))
+
+  use mailer <- result.try(case env {
+    Dev -> load_smtp_mailer()
+    Prod -> load_ses_mailer()
+  })
 
   Ok(Config(env:, database_url:, secret_key_base:, mailer:))
 }
 
-pub fn get_secret_key_base(config: Config) {
-  config.secret_key_base
-}
-
-fn load_env() {
-  use env <- result.try(envoy.get("ENV"))
-
+fn parse_env(env: String) {
   case env {
     "prod" -> Ok(Prod)
     "dev" -> Ok(Dev)
     _ -> Error(Nil)
-  }
-}
-
-fn load_mailer(env: Env) {
-  case env {
-    Dev -> load_smtp_mailer()
-    Prod -> load_ses_mailer()
   }
 }
 
