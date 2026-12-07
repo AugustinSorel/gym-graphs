@@ -1,24 +1,22 @@
-{ pkgs, ... }:
+{ pkgs, config, ... }:
 
 {
-  env =
-    let
-      DATABASE_URL = "postgres://" + builtins.getEnv "USER" + "@localhost:5432/gym_graphs";
-    in
-    {
-      DATABASE_URL = DATABASE_URL;
-      SECRET_KEY_BASE = "51ab65e573f8a9f5454c31327d917fbb04ea1594507f0b35d32af7f956a7c503";
+  env = {
+    DATABASE_URL = "postgres://127.0.0.1:5432/gym_graphs";
 
-      ENV = "dev";
+    SECRET_KEY_BASE = "51ab65e573f8a9f5454c31327d917fbb04ea1594507f0b35d32af7f956a7c503";
 
-      SMTP_HOST = "localhost";
-      SMTP_PORT = "1025";
-      SMTP_FROM = "noreply@localhost";
+    PORT = 8000;
+    ENV = "dev";
 
-      GOOSE_DRIVER = "postgres";
-      GOOSE_DBSTRING = DATABASE_URL;
-      GOOSE_MIGRATION_DIR = "./migrations";
-    };
+    SMTP_HOST = "localhost";
+    SMTP_PORT = "1025";
+    SMTP_FROM = "noreply@localhost";
+
+    GOOSE_DRIVER = "postgres";
+    GOOSE_DBSTRING = config.env.DATABASE_URL;
+    GOOSE_MIGRATION_DIR = "./migrations";
+  };
 
   packages = with pkgs;[
     goose
@@ -33,7 +31,7 @@
 
   services.postgres = {
     enable = true;
-    port = 5432;
+    package = pkgs.postgresql_19;
     listen_addresses = "127.0.0.1";
     initialDatabases = [
       {
@@ -50,7 +48,7 @@
         ./gleam.toml
         ./manifest.toml
       ];
-      extensions = [ "gleam" "toml" ];
+      extensions = [ "gleam" "toml" "css" ];
     };
   };
 
