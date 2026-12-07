@@ -59,7 +59,7 @@ WITH locked_session AS MATERIALIZED (
 INSERT INTO auth_sessions (user_id, secret_hash)
 SELECT created_user.id, $1
 FROM created_user
-RETURNING id, created_at
+RETURNING id, user_id, created_at
 `
 
 type CompleteSignUpParams struct {
@@ -73,6 +73,7 @@ type CompleteSignUpParams struct {
 
 type CompleteSignUpRow struct {
 	ID        id.AuthSessionID
+	UserID    id.UserID
 	CreatedAt pgtype.Timestamptz
 }
 
@@ -86,7 +87,7 @@ func (q *Queries) CompleteSignUp(ctx context.Context, arg CompleteSignUpParams) 
 		arg.PasswordSalt,
 	)
 	var i CompleteSignUpRow
-	err := row.Scan(&i.ID, &i.CreatedAt)
+	err := row.Scan(&i.ID, &i.UserID, &i.CreatedAt)
 	return i, err
 }
 

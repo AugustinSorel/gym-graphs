@@ -67,4 +67,4 @@ WITH locked_session AS MATERIALIZED (
 INSERT INTO auth_sessions (user_id, secret_hash)
 SELECT created_user.id, sqlc.arg(auth_secret_hash)
 FROM created_user
-RETURNING id, created_at;
+RETURNING id, user_id, created_at;

@@ -22,9 +22,13 @@ func CompleteSignUpTransaction(ctx context.Context, db TransactionBeginner, para
 		defer cancel()
 		_ = tx.Rollback(cleanupCtx)
 	}()
-	session, err := New(tx).CompleteSignUp(ctx, params)
+	queries := New(tx)
+	session, err := queries.CompleteSignUp(ctx, params)
 	if err != nil {
 		return CompleteSignUpRow{}, err
+	}
+	if err := seedUser(ctx, queries, session.UserID); err != nil {
+		return CompleteSignUpRow{}, fmt.Errorf("seed sign-up account: %w", err)
 	}
 	// Do not commit a statement that finished after the request was cancelled.
 	if err := ctx.Err(); err != nil {
