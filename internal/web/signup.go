@@ -37,7 +37,7 @@ func (h *handler) showSetPassword(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 
-	email, err := account.GetVerifiedSignUpEmail(ctx, h.queries, account.SessionToken(cookie.Value))
+	email, err := account.GetVerifiedSignUpEmail(ctx, h.queries, account.SignUpToken(cookie.Value))
 	if errors.Is(err, account.ErrSignUpSessionInvalid) {
 		redirect(w, r, "/sign-up")
 		return
@@ -49,7 +49,7 @@ func (h *handler) showSetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := templates.SetPassword(email).Render(r.Context(), w); err != nil {
+	if err := templates.SetPassword(string(email)).Render(r.Context(), w); err != nil {
 		http.Error(w, "could not render set-password page", http.StatusInternalServerError)
 	}
 }
@@ -64,7 +64,7 @@ func (h *handler) submitSetPassword(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	email, err := account.GetVerifiedSignUpEmail(ctx, h.queries, account.SessionToken(cookie.Value))
+	email, err := account.GetVerifiedSignUpEmail(ctx, h.queries, account.SignUpToken(cookie.Value))
 	if errors.Is(err, account.ErrSignUpSessionInvalid) {
 		redirect(w, r, "/sign-up")
 		return
@@ -81,7 +81,7 @@ func (h *handler) submitSetPassword(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "could not render set-password form", http.StatusInternalServerError)
 		})
 	})
-	props := templates.SetPasswordFormProps{EmailAddress: email}
+	props := templates.SetPasswordFormProps{EmailAddress: string(email)}
 	status := http.StatusUnprocessableEntity
 	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
 	if err := r.ParseForm(); err != nil {
@@ -92,7 +92,7 @@ func (h *handler) submitSetPassword(w http.ResponseWriter, r *http.Request) {
 			props.FormError = "The form is too large. Enter only your password."
 		}
 	} else {
-		completed, err := account.CompleteSignUp(ctx, h.transactions, account.SessionToken(cookie.Value), r.PostForm.Get("password"))
+		completed, err := account.CompleteSignUp(ctx, h.transactions, account.SignUpToken(cookie.Value), r.PostForm.Get("password"))
 		switch {
 		case errors.Is(err, account.ErrPasswordRequired):
 			props.PasswordError = "Enter your password."
@@ -151,7 +151,7 @@ func (h *handler) submitVerifyEmailAddress(w http.ResponseWriter, r *http.Reques
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
-	if err := account.VerifySignUpEmail(ctx, h.queries, account.SessionToken(cookie.Value), props.Code); err != nil {
+	if err := account.VerifySignUpEmail(ctx, h.queries, account.SignUpToken(cookie.Value), props.Code); err != nil {
 		status := http.StatusUnprocessableEntity
 		switch {
 		case errors.Is(err, account.ErrVerificationCodeRequired):
@@ -232,9 +232,9 @@ func (h *handler) submitSignUp(w http.ResponseWriter, r *http.Request) {
 func (h *handler) cancelSignUp(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
-	var token account.SessionToken
+	var token account.SignUpToken
 	if cookie, err := r.Cookie(signUpCookieName); err == nil {
-		token = account.SessionToken(cookie.Value)
+		token = account.SignUpToken(cookie.Value)
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
@@ -274,7 +274,7 @@ func (h *handler) resendSignUpCode(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	status := http.StatusOK
 	props := templates.VerifyEmailAddressFormProps{}
-	if err := account.ResendSignUpCode(ctx, h.queries, h.sender, account.SessionToken(cookie.Value)); err != nil {
+	if err := account.ResendSignUpCode(ctx, h.queries, h.sender, account.SignUpToken(cookie.Value)); err != nil {
 		switch {
 		case errors.Is(err, account.ErrSignUpSessionInvalid):
 			redirect(w, r, "/sign-up")

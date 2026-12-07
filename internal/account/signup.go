@@ -5,8 +5,6 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
-	"net/mail"
-	"strings"
 	"time"
 
 	"github.com/AugustinSorel/gym-graphs/internal/database"
@@ -28,13 +26,13 @@ var (
 const signUpSessionLifetime = 24 * time.Hour
 
 type PendingSignUp struct {
-	Token          SessionToken
+	Token          SignUpToken
 	ExpiresAt      time.Time
 	EmailAvailable bool
 }
 
 type CompletedSignUp struct {
-	Token     SessionToken
+	Token     AuthToken
 	ExpiresAt time.Time
 }
 
@@ -46,8 +44,8 @@ const (
 	SignUpEmailVerified
 )
 
-func GetSignUpState(ctx context.Context, queries *database.Queries, token SessionToken) (SignUpState, error) {
-	id, secret, err := ParseSessionToken(string(token))
+func GetSignUpState(ctx context.Context, queries *database.Queries, token SignUpToken) (SignUpState, error) {
+	id, secret, err := token.parse()
 	if err != nil {
 		return SignUpInvalid, nil
 	}
@@ -70,8 +68,8 @@ func GetSignUpState(ctx context.Context, queries *database.Queries, token Sessio
 	return SignUpEmailUnverified, nil
 }
 
-func GetVerifiedSignUpEmail(ctx context.Context, queries *database.Queries, token SessionToken) (string, error) {
-	id, secret, err := ParseSessionToken(string(token))
+func GetVerifiedSignUpEmail(ctx context.Context, queries *database.Queries, token SignUpToken) (mailer.EmailAddress, error) {
+	id, secret, err := token.parse()
 	if err != nil {
 		return "", ErrSignUpSessionInvalid
 	}
@@ -86,11 +84,15 @@ func GetVerifiedSignUpEmail(ctx context.Context, queries *database.Queries, toke
 	if !sessionCredentialsValid(secret, session.SecretHash, session.CreatedAt, signUpSessionLifetime) || !session.EmailAddressVerifiedAt.Valid {
 		return "", ErrSignUpSessionInvalid
 	}
-	return session.EmailAddress, nil
+	address, err := mailer.ParseEmailAddress(string(session.EmailAddress))
+	if err != nil {
+		return "", fmt.Errorf("parse verified sign-up email: %w", err)
+	}
+	return address, nil
 }
 
-func CompleteSignUp(ctx context.Context, db database.TransactionBeginner, token SessionToken, password string) (CompletedSignUp, error) {
-	id, secret, err := ParseSessionToken(string(token))
+func CompleteSignUp(ctx context.Context, db database.TransactionBeginner, token SignUpToken, password string) (CompletedSignUp, error) {
+	id, secret, err := token.parse()
 	if err != nil {
 		return CompletedSignUp{}, ErrSignUpSessionInvalid
 	}
@@ -123,18 +125,18 @@ func CompleteSignUp(ctx context.Context, db database.TransactionBeginner, token 
 		return CompletedSignUp{}, fmt.Errorf("complete sign-up: %w", err)
 	}
 	return CompletedSignUp{
-		Token:     authSecret.Encode(session.ID),
+		Token:     newAuthToken(session.ID, authSecret),
 		ExpiresAt: session.CreatedAt.Time.Add(authSessionLifetime).UTC(),
 	}, nil
 }
 
-func VerifySignUpEmail(ctx context.Context, queries *database.Queries, token SessionToken, rawCode string) error {
+func VerifySignUpEmail(ctx context.Context, queries *database.Queries, token SignUpToken, rawCode string) error {
 	code, err := ParseEmailVerificationCode(rawCode)
 	if err != nil {
 		return err
 	}
 
-	id, secret, err := ParseSessionToken(string(token))
+	id, secret, err := token.parse()
 	if err != nil {
 		return ErrSignUpSessionInvalid
 	}
@@ -172,8 +174,8 @@ func VerifySignUpEmail(ctx context.Context, queries *database.Queries, token Ses
 	return nil
 }
 
-func CancelSignUp(ctx context.Context, queries *database.Queries, token SessionToken) error {
-	id, secret, err := ParseSessionToken(string(token))
+func CancelSignUp(ctx context.Context, queries *database.Queries, token SignUpToken) error {
+	id, secret, err := token.parse()
 	if err != nil {
 		return nil
 	}
@@ -207,11 +209,11 @@ func CancelSignUp(ctx context.Context, queries *database.Queries, token SessionT
 }
 
 type EmailSender interface {
-	Send(ctx context.Context, to string, message mailer.Message) error
+	Send(ctx context.Context, to mailer.EmailAddress, message mailer.Message) error
 }
 
-func ResendSignUpCode(ctx context.Context, queries *database.Queries, sender EmailSender, token SessionToken) error {
-	id, secret, err := ParseSessionToken(string(token))
+func ResendSignUpCode(ctx context.Context, queries *database.Queries, sender EmailSender, token SignUpToken) error {
+	id, secret, err := token.parse()
 	if err != nil {
 		return ErrSignUpSessionInvalid
 	}
@@ -229,7 +231,11 @@ func ResendSignUpCode(ctx context.Context, queries *database.Queries, sender Ema
 		return ErrSignUpAlreadyVerified
 	}
 
-	exists, err := queries.EmailExists(ctx, session.EmailAddress)
+	address, err := mailer.ParseEmailAddress(string(session.EmailAddress))
+	if err != nil {
+		return fmt.Errorf("parse sign-up email for resend: %w", err)
+	}
+	exists, err := queries.EmailExists(ctx, string(address))
 	if err != nil {
 		return fmt.Errorf("check email availability for resend: %w", err)
 	}
@@ -240,24 +246,22 @@ func ResendSignUpCode(ctx context.Context, queries *database.Queries, sender Ema
 	if err != nil {
 		return err
 	}
-	if err := sender.Send(ctx, session.EmailAddress, message); err != nil {
+	if err := sender.Send(ctx, address, message); err != nil {
 		return fmt.Errorf("resend sign-up verification email: %w", err)
 	}
 	return nil
 }
 
-func BeginSignUp(ctx context.Context, queries *database.Queries, sender EmailSender, email string) (PendingSignUp, error) {
-	email = strings.TrimSpace(email)
-	if email == "" {
+func BeginSignUp(ctx context.Context, queries *database.Queries, sender EmailSender, rawEmail string) (PendingSignUp, error) {
+	address, err := mailer.ParseEmailAddress(rawEmail)
+	if errors.Is(err, mailer.ErrAddressRequired) {
 		return PendingSignUp{}, ErrEmailRequired
 	}
-
-	address, err := mail.ParseAddress(email)
-	if err != nil || address.Address != email {
+	if err != nil {
 		return PendingSignUp{}, ErrEmailInvalid
 	}
 
-	exists, err := queries.EmailExists(ctx, email)
+	exists, err := queries.EmailExists(ctx, string(address))
 	if err != nil {
 		return PendingSignUp{}, fmt.Errorf("check email availability: %w", err)
 	}
@@ -271,7 +275,7 @@ func BeginSignUp(ctx context.Context, queries *database.Queries, sender EmailSen
 
 	session, err := queries.CreateSignUpSession(ctx, database.CreateSignUpSessionParams{
 		SecretHash:                   secretHash[:],
-		EmailAddress:                 email,
+		EmailAddress:                 address,
 		EmailAddressVerificationCode: string(verificationCode),
 	})
 	if err != nil {
@@ -282,13 +286,13 @@ func BeginSignUp(ctx context.Context, queries *database.Queries, sender EmailSen
 		if err != nil {
 			return PendingSignUp{}, err
 		}
-		if err := sender.Send(ctx, email, message); err != nil {
+		if err := sender.Send(ctx, address, message); err != nil {
 			return PendingSignUp{}, fmt.Errorf("send sign-up verification email: %w", err)
 		}
 	}
 
 	return PendingSignUp{
-		Token:          secret.Encode(session.ID),
+		Token:          newSignUpToken(session.ID, secret),
 		ExpiresAt:      session.CreatedAt.Time.Add(signUpSessionLifetime).UTC(),
 		EmailAvailable: !exists,
 	}, nil

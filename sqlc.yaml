@@ -8,3 +8,84 @@ sql:
         package: "database"
         out: "internal/database"
         sql_package: "pgx/v5"
+        overrides:
+          - column: "users.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "UserID"
+          - column: "auth_sessions.user_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "UserID"
+          - column: "password_reset_sessions.user_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "UserID"
+          - column: "exercises.user_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "UserID"
+          - column: "tags.user_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "UserID"
+          - column: "sign_up_sessions.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "SignUpSessionID"
+          - column: "auth_sessions.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "AuthSessionID"
+          - column: "password_update_sessions.auth_session_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "AuthSessionID"
+          - column: "account_deletion_sessions.auth_session_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "AuthSessionID"
+          - column: "password_reset_sessions.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "PasswordResetSessionID"
+          - column: "password_update_sessions.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "PasswordUpdateSessionID"
+          - column: "account_deletion_sessions.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "AccountDeletionSessionID"
+          - column: "exercises.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "ExerciseID"
+          - column: "exercise_tags.exercise_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "ExerciseID"
+          - column: "sets.exercise_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "ExerciseID"
+          - column: "tags.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "TagID"
+          - column: "exercise_tags.tag_id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "TagID"
+          - column: "sets.id"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/id"
+              type: "SetID"
+          - column: "users.email_address"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/email"
+              type: "EmailAddress"
+          - column: "sign_up_sessions.email_address"
+            go_type:
+              import: "github.com/AugustinSorel/gym-graphs/internal/email"
+              type: "EmailAddress"

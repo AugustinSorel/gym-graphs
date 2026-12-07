@@ -8,6 +8,8 @@ import (
 	"database/sql/driver"
 	"fmt"
 
+	"github.com/AugustinSorel/gym-graphs/internal/email"
+	"github.com/AugustinSorel/gym-graphs/internal/id"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -107,8 +109,8 @@ func (ns NullWeightUnit) Value() (driver.Value, error) {
 }
 
 type AccountDeletionSession struct {
-	ID                     int32
-	AuthSessionID          int32
+	ID                     id.AccountDeletionSessionID
+	AuthSessionID          id.AuthSessionID
 	SecretHash             []byte
 	UserIdentityVerifiedAt pgtype.Timestamptz
 	CreatedAt              pgtype.Timestamptz
@@ -116,8 +118,8 @@ type AccountDeletionSession struct {
 }
 
 type AuthSession struct {
-	ID           int32
-	UserID       int32
+	ID           id.AuthSessionID
+	UserID       id.UserID
 	SecretHash   []byte
 	LastActiveAt pgtype.Timestamptz
 	CreatedAt    pgtype.Timestamptz
@@ -125,22 +127,22 @@ type AuthSession struct {
 }
 
 type Exercise struct {
-	ID        int32
-	UserID    int32
+	ID        id.ExerciseID
+	UserID    id.UserID
 	Name      string
 	UpdatedAt pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
 }
 
 type ExerciseTag struct {
-	ExerciseID int32
-	TagID      int32
+	ExerciseID id.ExerciseID
+	TagID      id.TagID
 	CreatedAt  pgtype.Timestamptz
 }
 
 type PasswordResetSession struct {
-	ID                     int32
-	UserID                 int32
+	ID                     id.PasswordResetSessionID
+	UserID                 id.UserID
 	SecretHash             []byte
 	EmailCodeHash          []byte
 	EmailCodeSalt          []byte
@@ -150,8 +152,8 @@ type PasswordResetSession struct {
 }
 
 type PasswordUpdateSession struct {
-	ID                     int32
-	AuthSessionID          int32
+	ID                     id.PasswordUpdateSessionID
+	AuthSessionID          id.AuthSessionID
 	SecretHash             []byte
 	UserIdentityVerifiedAt pgtype.Timestamptz
 	CreatedAt              pgtype.Timestamptz
@@ -159,8 +161,8 @@ type PasswordUpdateSession struct {
 }
 
 type Set struct {
-	ID          int32
-	ExerciseID  int32
+	ID          id.SetID
+	ExerciseID  id.ExerciseID
 	Repetitions int32
 	WeightInG   int32
 	DoneAt      pgtype.Timestamptz
@@ -169,9 +171,9 @@ type Set struct {
 }
 
 type SignUpSession struct {
-	ID                           int32
+	ID                           id.SignUpSessionID
 	SecretHash                   []byte
-	EmailAddress                 string
+	EmailAddress                 email.EmailAddress
 	EmailAddressVerificationCode string
 	EmailAddressVerifiedAt       pgtype.Timestamptz
 	CreatedAt                    pgtype.Timestamptz
@@ -179,16 +181,16 @@ type SignUpSession struct {
 }
 
 type Tag struct {
-	ID        int32
-	UserID    int32
+	ID        id.TagID
+	UserID    id.UserID
 	Name      string
 	UpdatedAt pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
 }
 
 type User struct {
-	ID                 int32
-	EmailAddress       string
+	ID                 id.UserID
+	EmailAddress       email.EmailAddress
 	Name               string
 	WeightUnit         WeightUnit
 	OneRepMaxAlgorithm OneRepMaxAlgorithm

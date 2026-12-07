@@ -3,10 +3,11 @@ package config
 import (
 	"errors"
 	"net"
-	"net/mail"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/AugustinSorel/gym-graphs/internal/email"
 )
 
 type Environment string
@@ -31,12 +32,12 @@ type ServerConfig struct {
 type SMTPConfig struct {
 	Host string
 	Port int
-	From string
+	From email.EmailAddress
 }
 
 type SESConfig struct {
 	Region string
-	From   string
+	From   email.EmailAddress
 }
 
 func Load() (Config, error) {
@@ -84,23 +85,26 @@ func Load() (Config, error) {
 			return Config{}, errors.New("SMTP_PORT must be an integer between 1 and 65535")
 		}
 		fromKey = "SMTP_FROM"
-		cfg.SMTP.From = os.Getenv(fromKey)
-		from = cfg.SMTP.From
+		from = os.Getenv(fromKey)
 	} else {
 		cfg.SES.Region = strings.TrimSpace(os.Getenv("AWS_REGION"))
 		if cfg.SES.Region == "" {
 			return Config{}, errors.New("AWS_REGION is required")
 		}
 		fromKey = "SES_FROM_ADDRESS"
-		cfg.SES.From = os.Getenv(fromKey)
-		from = cfg.SES.From
+		from = os.Getenv(fromKey)
 	}
 	if strings.TrimSpace(from) == "" {
 		return Config{}, errors.New(fromKey + " is required")
 	}
-	address, err := mail.ParseAddress(from)
-	if err != nil || address.Address != from || strings.ContainsAny(from, "\r\n") {
+	address, err := email.ParseEmailAddress(from)
+	if err != nil || string(address) != from {
 		return Config{}, errors.New(fromKey + " must be a bare email address without CR or LF")
+	}
+	if env == Development {
+		cfg.SMTP.From = address
+	} else {
+		cfg.SES.From = address
 	}
 	return cfg, nil
 }

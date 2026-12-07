@@ -15,17 +15,17 @@ type sesClient interface {
 
 type SES struct {
 	client sesClient
-	from   string
+	from   EmailAddress
 }
 
-func NewSES(client sesClient, from string) *SES {
+func NewSES(client sesClient, from EmailAddress) *SES {
 	return &SES{client: client, from: from}
 }
 
-func (s *SES) Send(ctx context.Context, to string, message Message) error {
+func (s *SES) Send(ctx context.Context, to EmailAddress, message Message) error {
 	_, err := s.client.SendEmail(ctx, &sesv2.SendEmailInput{
-		FromEmailAddress: aws.String(s.from),
-		Destination:      &types.Destination{ToAddresses: []string{to}},
+		FromEmailAddress: aws.String(string(s.from)),
+		Destination:      &types.Destination{ToAddresses: []string{string(to)}},
 		Content: &types.EmailContent{Simple: &types.Message{
 			Subject: &types.Content{Data: aws.String(message.Subject), Charset: aws.String("UTF-8")},
 			Body: &types.Body{

@@ -8,11 +8,14 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/AugustinSorel/gym-graphs/internal/id"
 )
 
 type SessionSecret [32]byte
 type SessionSecretHash [32]byte
-type SessionToken string
+type SignUpToken string
+type AuthToken string
 
 var ErrInvalidSessionToken = errors.New("invalid session token")
 
@@ -26,12 +29,30 @@ func (s SessionSecret) Hash() SessionSecretHash {
 	return SessionSecretHash(sha256.Sum256(s[:]))
 }
 
-func (s SessionSecret) Encode(sessionID int32) SessionToken {
-	encodedSecret := base64.StdEncoding.EncodeToString(s[:])
-	return SessionToken(fmt.Sprintf("%d.%s", sessionID, encodedSecret))
+func newSignUpToken(sessionID id.SignUpSessionID, secret SessionSecret) SignUpToken {
+	return SignUpToken(secret.encode(int32(sessionID)))
 }
 
-func ParseSessionToken(raw string) (int32, SessionSecret, error) {
+func newAuthToken(sessionID id.AuthSessionID, secret SessionSecret) AuthToken {
+	return AuthToken(secret.encode(int32(sessionID)))
+}
+
+func (t SignUpToken) parse() (id.SignUpSessionID, SessionSecret, error) {
+	sessionID, secret, err := parseSessionToken(string(t))
+	return id.SignUpSessionID(sessionID), secret, err
+}
+
+func (t AuthToken) parse() (id.AuthSessionID, SessionSecret, error) {
+	sessionID, secret, err := parseSessionToken(string(t))
+	return id.AuthSessionID(sessionID), secret, err
+}
+
+func (s SessionSecret) encode(sessionID int32) string {
+	encodedSecret := base64.StdEncoding.EncodeToString(s[:])
+	return fmt.Sprintf("%d.%s", sessionID, encodedSecret)
+}
+
+func parseSessionToken(raw string) (int32, SessionSecret, error) {
 	var secret SessionSecret
 
 	if len(raw) > 55 {

@@ -8,7 +8,6 @@ import (
 	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
-	"net/mail"
 	"net/smtp"
 	"net/textproto"
 	"strconv"
@@ -20,13 +19,13 @@ import (
 type SMTP struct {
 	Host string
 	Port int
-	From string
+	From EmailAddress
 }
 
-func (s *SMTP) Send(ctx context.Context, to string, content Message) (err error) {
-	for _, address := range []string{s.From, to} {
-		parsed, parseErr := mail.ParseAddress(address)
-		if parseErr != nil || parsed.Address != address || strings.ContainsAny(address, "\r\n") {
+func (s *SMTP) Send(ctx context.Context, to EmailAddress, content Message) (err error) {
+	for _, address := range []EmailAddress{s.From, to} {
+		parsed, parseErr := ParseEmailAddress(string(address))
+		if parseErr != nil || parsed != address {
 			return fmt.Errorf("SMTP: invalid mailbox")
 		}
 	}
@@ -63,10 +62,10 @@ func (s *SMTP) Send(ctx context.Context, to string, content Message) (err error)
 		return fmt.Errorf("connect SMTP: %w", err)
 	}
 	defer func() { _ = client.Close() }()
-	if err := client.Mail(s.From); err != nil {
+	if err := client.Mail(string(s.From)); err != nil {
 		return fmt.Errorf("SMTP MAIL: %w", err)
 	}
-	if err := client.Rcpt(to); err != nil {
+	if err := client.Rcpt(string(to)); err != nil {
 		return fmt.Errorf("SMTP RCPT: %w", err)
 	}
 

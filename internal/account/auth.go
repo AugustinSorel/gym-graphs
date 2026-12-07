@@ -12,8 +12,8 @@ import (
 
 const authSessionLifetime = 30 * 24 * time.Hour
 
-func IsSignedIn(ctx context.Context, queries *database.Queries, token SessionToken) (bool, error) {
-	id, secret, err := ParseSessionToken(string(token))
+func IsSignedIn(ctx context.Context, queries *database.Queries, token AuthToken) (bool, error) {
+	id, secret, err := token.parse()
 	if err != nil {
 		return false, nil
 	}

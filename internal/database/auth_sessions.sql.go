@@ -8,6 +8,7 @@ package database
 import (
 	"context"
 
+	"github.com/AugustinSorel/gym-graphs/internal/id"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -22,8 +23,8 @@ type GetAuthSessionRow struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
-func (q *Queries) GetAuthSession(ctx context.Context, id int32) (GetAuthSessionRow, error) {
-	row := q.db.QueryRow(ctx, getAuthSession, id)
+func (q *Queries) GetAuthSession(ctx context.Context, argID id.AuthSessionID) (GetAuthSessionRow, error) {
+	row := q.db.QueryRow(ctx, getAuthSession, argID)
 	var i GetAuthSessionRow
 	err := row.Scan(&i.SecretHash, &i.CreatedAt)
 	return i, err

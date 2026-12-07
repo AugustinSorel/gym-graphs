@@ -25,7 +25,7 @@ func (h *handler) requireSignUpState(required account.SignUpState) func(http.Han
 
 			ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 			defer cancel()
-			state, err := account.GetSignUpState(ctx, h.queries, account.SessionToken(cookie.Value))
+			state, err := account.GetSignUpState(ctx, h.queries, account.SignUpToken(cookie.Value))
 			if err != nil {
 				slog.ErrorContext(r.Context(), "could not check sign-up session", "error", err)
 				http.Error(w, "could not check sign-up session", http.StatusInternalServerError)

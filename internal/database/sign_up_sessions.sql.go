@@ -8,6 +8,8 @@ package database
 import (
 	"context"
 
+	"github.com/AugustinSorel/gym-graphs/internal/email"
+	"github.com/AugustinSorel/gym-graphs/internal/id"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -20,7 +22,7 @@ WHERE id = $1
 `
 
 type CancelSignUpSessionParams struct {
-	ID              int32
+	ID              id.SignUpSessionID
 	SecretHash      []byte
 	LifetimeSeconds float64
 }
@@ -62,7 +64,7 @@ RETURNING id, created_at
 
 type CompleteSignUpParams struct {
 	AuthSecretHash  []byte
-	ID              int32
+	ID              id.SignUpSessionID
 	SecretHash      []byte
 	LifetimeSeconds float64
 	PasswordHash    []byte
@@ -70,7 +72,7 @@ type CompleteSignUpParams struct {
 }
 
 type CompleteSignUpRow struct {
-	ID        int32
+	ID        id.AuthSessionID
 	CreatedAt pgtype.Timestamptz
 }
 
@@ -99,12 +101,12 @@ RETURNING id, created_at
 
 type CreateSignUpSessionParams struct {
 	SecretHash                   []byte
-	EmailAddress                 string
+	EmailAddress                 email.EmailAddress
 	EmailAddressVerificationCode string
 }
 
 type CreateSignUpSessionRow struct {
-	ID        int32
+	ID        id.SignUpSessionID
 	CreatedAt pgtype.Timestamptz
 }
 
@@ -127,8 +129,8 @@ type GetSignUpSessionRow struct {
 	EmailAddressVerifiedAt pgtype.Timestamptz
 }
 
-func (q *Queries) GetSignUpSession(ctx context.Context, id int32) (GetSignUpSessionRow, error) {
-	row := q.db.QueryRow(ctx, getSignUpSession, id)
+func (q *Queries) GetSignUpSession(ctx context.Context, argID id.SignUpSessionID) (GetSignUpSessionRow, error) {
+	row := q.db.QueryRow(ctx, getSignUpSession, argID)
 	var i GetSignUpSessionRow
 	err := row.Scan(&i.SecretHash, &i.CreatedAt, &i.EmailAddressVerifiedAt)
 	return i, err
@@ -145,11 +147,11 @@ type GetSignUpSessionForResendRow struct {
 	CreatedAt                    pgtype.Timestamptz
 	EmailAddressVerifiedAt       pgtype.Timestamptz
 	EmailAddressVerificationCode string
-	EmailAddress                 string
+	EmailAddress                 email.EmailAddress
 }
 
-func (q *Queries) GetSignUpSessionForResend(ctx context.Context, id int32) (GetSignUpSessionForResendRow, error) {
-	row := q.db.QueryRow(ctx, getSignUpSessionForResend, id)
+func (q *Queries) GetSignUpSessionForResend(ctx context.Context, argID id.SignUpSessionID) (GetSignUpSessionForResendRow, error) {
+	row := q.db.QueryRow(ctx, getSignUpSessionForResend, argID)
 	var i GetSignUpSessionForResendRow
 	err := row.Scan(
 		&i.SecretHash,
@@ -171,11 +173,11 @@ type GetSignUpSessionForSetPasswordRow struct {
 	SecretHash             []byte
 	CreatedAt              pgtype.Timestamptz
 	EmailAddressVerifiedAt pgtype.Timestamptz
-	EmailAddress           string
+	EmailAddress           email.EmailAddress
 }
 
-func (q *Queries) GetSignUpSessionForSetPassword(ctx context.Context, id int32) (GetSignUpSessionForSetPasswordRow, error) {
-	row := q.db.QueryRow(ctx, getSignUpSessionForSetPassword, id)
+func (q *Queries) GetSignUpSessionForSetPassword(ctx context.Context, argID id.SignUpSessionID) (GetSignUpSessionForSetPasswordRow, error) {
+	row := q.db.QueryRow(ctx, getSignUpSessionForSetPassword, argID)
 	var i GetSignUpSessionForSetPasswordRow
 	err := row.Scan(
 		&i.SecretHash,
@@ -199,8 +201,8 @@ type GetSignUpSessionForVerificationRow struct {
 	EmailAddressVerificationCode string
 }
 
-func (q *Queries) GetSignUpSessionForVerification(ctx context.Context, id int32) (GetSignUpSessionForVerificationRow, error) {
-	row := q.db.QueryRow(ctx, getSignUpSessionForVerification, id)
+func (q *Queries) GetSignUpSessionForVerification(ctx context.Context, argID id.SignUpSessionID) (GetSignUpSessionForVerificationRow, error) {
+	row := q.db.QueryRow(ctx, getSignUpSessionForVerification, argID)
 	var i GetSignUpSessionForVerificationRow
 	err := row.Scan(
 		&i.SecretHash,
@@ -223,7 +225,7 @@ WHERE id = $1
 `
 
 type VerifySignUpSessionEmailParams struct {
-	ID                           int32
+	ID                           id.SignUpSessionID
 	SecretHash                   []byte
 	EmailAddressVerificationCode string
 	LifetimeSeconds              float64

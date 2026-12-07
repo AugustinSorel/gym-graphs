@@ -21,7 +21,7 @@ func (h *handler) requireGuest(next http.Handler) http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
 
-		signedIn, err := account.IsSignedIn(ctx, h.queries, account.SessionToken(cookie.Value))
+		signedIn, err := account.IsSignedIn(ctx, h.queries, account.AuthToken(cookie.Value))
 		if err != nil {
 			slog.ErrorContext(r.Context(), "could not check authentication session", "error", err)
 			http.Error(w, "could not check authentication session", http.StatusInternalServerError)
