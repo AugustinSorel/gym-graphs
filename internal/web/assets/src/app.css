@@ -1,0 +1,219 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "DejaVu Sans Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-400-normal.woff2")
+      format("woff2"),
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-400-normal.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "DejaVu Sans Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-400-italic.woff2")
+      format("woff2"),
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-400-italic.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "DejaVu Sans Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-700-normal.woff2")
+      format("woff2"),
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-700-normal.woff")
+      format("woff");
+}
+
+@font-face {
+  font-family: "DejaVu Sans Mono";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-700-italic.woff2")
+      format("woff2"),
+    url("/assets/fonts/dejavu-mono_5.2.5/webfonts/dejavu-mono-latin-700-italic.woff")
+      format("woff");
+}
+
+@theme inline {
+  --color-background: light-dark(oklch(97% 0 0), oklch(19% 0 0));
+  --color-foreground: light-dark(oklch(14% 0 0), oklch(97% 0 0));
+  --color-card: light-dark(oklch(1 0 0), oklch(0.205 0 0));
+  --color-card-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --color-popover: light-dark(oklch(1 0 0), oklch(0.205 0 0));
+  --color-popover-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --color-primary: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
+  --color-primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
+  --color-secondary: light-dark(oklch(94% 0 0), oklch(14.5% 0 0));
+  --color-secondary-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+  --color-muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+  --color-muted-foreground: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
+  --color-accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+  --color-accent-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+  --color-destructive: light-dark(
+    oklch(50% 0.1783 28.7),
+    oklch(83.45% 0.0677 22.01)
+  );
+  --color-success: light-dark(oklch(51% 0.14 150), oklch(86% 0.09 155));
+  --color-border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
+  --color-input: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 15%));
+  --color-ring: light-dark(oklch(0.205 0 0), oklch(0.922 0 0));
+  --color-chart-1: light-dark(
+    oklch(0.646 0.222 41.116),
+    oklch(0.488 0.243 264.376)
+  );
+  --color-chart-2: light-dark(
+    oklch(0.6 0.118 184.704),
+    oklch(0.696 0.17 162.48)
+  );
+  --color-chart-3: light-dark(
+    oklch(0.398 0.07 227.392),
+    oklch(0.769 0.188 70.08)
+  );
+  --color-chart-4: light-dark(
+    oklch(0.828 0.189 84.429),
+    oklch(0.627 0.265 303.9)
+  );
+  --color-chart-5: light-dark(
+    oklch(0.769 0.188 70.08),
+    oklch(0.645 0.246 16.439)
+  );
+  --color-sidebar: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
+  --color-sidebar-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --color-sidebar-primary: light-dark(
+    oklch(0.205 0 0),
+    oklch(0.488 0.243 264.376)
+  );
+  --color-sidebar-primary-foreground: light-dark(
+    oklch(0.985 0 0),
+    oklch(0.985 0 0)
+  );
+  --color-sidebar-accent: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+  --color-sidebar-accent-foreground: light-dark(
+    oklch(0.205 0 0),
+    oklch(0.985 0 0)
+  );
+  --color-sidebar-border: light-dark(oklch(0.922 0 0), oklch(1 0 0 / 10%));
+  --color-sidebar-ring: light-dark(oklch(0.708 0 0), oklch(0.556 0 0));
+
+  --font-sans:
+    "DejaVu Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
+  --font-mono:
+    "DejaVu Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
+  --max-width-app: var(--container-5xl);
+  --width-app: var(--container-5xl);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+
+@layer components {
+  .htmx-indicator {
+    display: none;
+  }
+  .htmx-request .htmx-indicator {
+    display: inline;
+  }
+  .htmx-request.htmx-indicator {
+    display: inline;
+  }
+
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  select:hover {
+    background-color: color-mix(in srgb, var(--on-surface) 80%, transparent);
+  }
+
+  select {
+    padding: 0.5rem 1rem;
+    background: var(--on-surface);
+    color: var(--surface);
+    font: inherit;
+    outline: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+
+  select:focus-visible {
+    outline: 4px solid var(--on-surface);
+    outline-offset: 2px;
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select::picker(select) {
+    border: 2px solid var(--on-surface);
+    background: var(--surface);
+    color: var(--on-surface);
+    padding: 0;
+    margin-top: 4px;
+    border-radius: 0;
+  }
+
+  select option {
+    padding: 0.5rem 1.25rem;
+    font: inherit;
+    cursor: pointer;
+    background: var(--color-surface-container-low);
+    color: var(--on-surface);
+  }
+
+  select option::checkmark {
+    content: "*";
+  }
+
+  select option:hover,
+  select option:focus {
+    background-color: var(--color-surface-container-high);
+    outline: 2px solid currentColor;
+  }
+
+  select option:checked {
+    background: var(--on-surface);
+    color: var(--surface);
+    font-weight: 600;
+  }
+}

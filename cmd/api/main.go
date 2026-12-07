@@ -2,62 +2,71 @@ package main
 
 import (
 	"context"
-	"fmt"
-	"log"
-	"net/http"
-	"os/signal"
-	"syscall"
+	"io/fs"
+	"log/slog"
+	"os"
 	"time"
 
-	"github.com/augustinsorel/gym-graphs/internal/config"
-	"github.com/augustinsorel/gym-graphs/internal/server"
+	"github.com/AugustinSorel/gym-graphs/internal/account"
+	"github.com/AugustinSorel/gym-graphs/internal/config"
+	"github.com/AugustinSorel/gym-graphs/internal/database"
+	"github.com/AugustinSorel/gym-graphs/internal/email"
+	"github.com/AugustinSorel/gym-graphs/internal/web"
+	"github.com/AugustinSorel/gym-graphs/internal/web/assets"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sesv2"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func gracefulShutdown(apiServer *http.Server, done chan bool) {
-	// Create context that listens for the interrupt signal from the OS.
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	// Listen for the interrupt signal.
-	<-ctx.Done()
-
-	log.Println("shutting down gracefully, press Ctrl+C again to force")
-	stop() // Allow Ctrl+C to force shutdown
-
-	// The context is used to inform the server it has 5 seconds to finish
-	// the request it is currently handling
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := apiServer.Shutdown(ctx); err != nil {
-		log.Printf("Server forced to shutdown with error: %v", err)
-	}
-
-	log.Println("Server exiting")
-
-	// Notify the main goroutine that the shutdown is complete
-	done <- true
-}
-
 func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
+	slog.SetDefault(logger)
+
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("invalid configuration: %v", err)
+		logger.Error("invalid configuration", "error", err)
+		os.Exit(1)
 	}
 
-	srv := server.NewServer(cfg)
+	assetFiles, err := fs.Sub(assets.Files, "public")
+	if err != nil {
+		logger.Error("load embedded assets", "error", err)
+		os.Exit(1)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		cancel()
+		logger.Error("could not configure database connection")
+		os.Exit(1)
+	}
+	if err := pool.Ping(ctx); err != nil {
+		cancel()
+		pool.Close()
+		logger.Error("could not connect to database", "error", err)
+		os.Exit(1)
+	}
+	cancel()
+	defer pool.Close()
 
-	// Create a done channel to signal when the shutdown is complete
-	done := make(chan bool, 1)
-
-	// Run graceful shutdown in a separate goroutine
-	go gracefulShutdown(srv, done)
-
-	err = srv.ListenAndServe()
-	if err != nil && err != http.ErrServerClosed {
-		panic(fmt.Sprintf("http server error: %s", err))
+	var sender account.EmailSender
+	if cfg.Env == config.Production {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		awsCfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(cfg.SES.Region))
+		cancel()
+		if err != nil {
+			logger.Error("could not configure SES", "error", err)
+			os.Exit(1)
+		}
+		sender = email.NewSES(sesv2.NewFromConfig(awsCfg), cfg.SES.From)
+	} else {
+		sender = &email.SMTP{Host: cfg.SMTP.Host, Port: cfg.SMTP.Port, From: cfg.SMTP.From}
 	}
 
-	// Wait for the graceful shutdown to complete
-	<-done
-	log.Println("Graceful shutdown complete.")
+	router := web.NewRouter(assetFiles, database.New(pool), pool, cfg.Env, sender)
+
+	if err := run(logger, cfg.Server, router); err != nil {
+		logger.Error("API stopped with an error", "error", err)
+		os.Exit(1)
+	}
 }

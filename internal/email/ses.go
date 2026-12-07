@@ -5,60 +5,37 @@ import (
 	"fmt"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	awsconfig "github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/sesv2"
 	"github.com/aws/aws-sdk-go-v2/service/sesv2/types"
-	"github.com/augustinsorel/gym-graphs/internal/config"
 )
 
-type SESMailer struct {
-	client      *sesv2.Client
-	fromAddress string
+type sesClient interface {
+	SendEmail(context.Context, *sesv2.SendEmailInput, ...func(*sesv2.Options)) (*sesv2.SendEmailOutput, error)
 }
 
-func NewSESMailer(cfg *config.Config) (*SESMailer, error) {
-	awsCfg, err := awsconfig.LoadDefaultConfig(
-		context.Background(),
-		awsconfig.WithRegion(cfg.AWSRegion),
-		awsconfig.WithCredentialsProvider(
-			credentials.NewStaticCredentialsProvider(cfg.AWSAccessKeyID, cfg.AWSSecretKey, ""),
-		),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load aws config: %w", err)
-	}
-
-	return &SESMailer{
-		client:      sesv2.NewFromConfig(awsCfg),
-		fromAddress: cfg.SESFromAddress,
-	}, nil
+type SES struct {
+	client sesClient
+	from   EmailAddress
 }
 
-func (m *SESMailer) Send(ctx context.Context, msg Message) error {
-	_, err := m.client.SendEmail(ctx, &sesv2.SendEmailInput{
-		FromEmailAddress: aws.String(m.fromAddress),
-		Destination: &types.Destination{
-			ToAddresses: []string{msg.To},
-		},
-		Content: &types.EmailContent{
-			Simple: &types.Message{
-				Subject: &types.Content{
-					Data:    aws.String(msg.Subject),
-					Charset: aws.String("UTF-8"),
-				},
-				Body: &types.Body{
-					Html: &types.Content{
-						Data:    aws.String(msg.HTML),
-						Charset: aws.String("UTF-8"),
-					},
-				},
+func NewSES(client sesClient, from EmailAddress) *SES {
+	return &SES{client: client, from: from}
+}
+
+func (s *SES) Send(ctx context.Context, to EmailAddress, message Message) error {
+	_, err := s.client.SendEmail(ctx, &sesv2.SendEmailInput{
+		FromEmailAddress: aws.String(string(s.from)),
+		Destination:      &types.Destination{ToAddresses: []string{string(to)}},
+		Content: &types.EmailContent{Simple: &types.Message{
+			Subject: &types.Content{Data: aws.String(message.Subject), Charset: aws.String("UTF-8")},
+			Body: &types.Body{
+				Text: &types.Content{Data: aws.String(message.Text), Charset: aws.String("UTF-8")},
+				Html: &types.Content{Data: aws.String(message.HTML), Charset: aws.String("UTF-8")},
 			},
-		},
+		}},
 	})
 	if err != nil {
-		return fmt.Errorf("ses: failed to send email to %s: %w", msg.To, err)
+		return fmt.Errorf("send SES email: %w", err)
 	}
-
 	return nil
 }

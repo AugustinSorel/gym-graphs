@@ -1,0 +1,104 @@
+package templates
+
+import (
+	"strconv"
+
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/alert"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/button"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/input"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/link"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/spinner"
+)
+
+type SignInFormProps struct {
+	EmailAddress  string
+	EmailError    string
+	PasswordError string
+	FormError     string
+}
+
+templ SignIn(props SignInFormProps) {
+	@Layout() {
+		@OnboardingLayout(signInIntroduction()) {
+			<h1 class="text-xl lg:text-5xl text-center">sign in</h1>
+			@SignInForm(props)
+		}
+	}
+}
+
+templ signInIntroduction() {
+	<p class="row-start-2 text-5xl font-bold leading-tight">pick up where<br/>you left off.</p>
+}
+
+templ SignInForm(props SignInFormProps) {
+	{{
+		emailAttributes := templ.Attributes{
+			"autocomplete": "username", "autocapitalize": "none", "spellcheck": "false",
+			"aria-invalid": strconv.FormatBool(props.EmailError != ""),
+		}
+	}}
+	{{
+		passwordAttributes := templ.Attributes{
+			"autocomplete": "current-password",
+			"aria-invalid": strconv.FormatBool(props.PasswordError != ""),
+		}
+	}}
+	if props.EmailError != "" {
+		{{ emailAttributes["aria-describedby"] = "email-error" }}
+	}
+	if props.PasswordError != "" {
+		{{ passwordAttributes["aria-describedby"] = "password-error" }}
+	}
+	<form
+		id="sign-in-form"
+		action="/sign-in"
+		method="post"
+		hx-post="/sign-in"
+		hx-disable="find button[type='submit']"
+		hx-indicator="find button[type='submit']"
+		hx-swap="outerHTML"
+		class="flex flex-col py-10 px-5 lg:px-10 gap-10"
+	>
+		<label class="grid gap-1 has-[>[aria-invalid=true]]:text-destructive">
+			email:
+			@input.Input(input.Props{
+				ID: "email-address", Name: "email_address", Type: "email",
+				Placeholder: "hello@google.com", Value: props.EmailAddress, Required: true,
+				Attributes: emailAttributes,
+			})
+			if props.EmailError != "" {
+				<p id="email-error" role="alert" class="text-sm text-destructive">{ props.EmailError }</p>
+			}
+		</label>
+		<label class="grid gap-1 has-[>[aria-invalid=true]]:text-destructive">
+			password:
+			@input.Input(input.Props{
+				ID: "password", Name: "password", Type: "password", Required: true,
+				Attributes: passwordAttributes,
+			})
+			if props.PasswordError != "" {
+				<p id="password-error" role="alert" class="text-sm text-destructive">{ props.PasswordError }</p>
+			}
+		</label>
+		if props.FormError != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+				@alert.Title() {
+					sign-in failed
+				}
+				@alert.Description() {
+					{ props.FormError }
+				}
+			}
+		}
+		@button.Button(button.Props{Type: button.TypeSubmit}) {
+			sign in
+			@spinner.Spinner()
+		}
+		<p class="text-right text-sm">
+			don't have an account?
+			@link.Link(link.Props{Href: "/sign-up"}) {
+				create an account
+			}
+		</p>
+	</form>
+}

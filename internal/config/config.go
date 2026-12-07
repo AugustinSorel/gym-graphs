@@ -2,130 +2,109 @@ package config
 
 import (
 	"errors"
-	"fmt"
+	"net"
 	"os"
 	"strconv"
+	"strings"
+
+	"github.com/AugustinSorel/gym-graphs/internal/email"
+)
+
+type Environment string
+
+const (
+	Development Environment = "development"
+	Production  Environment = "production"
 )
 
 type Config struct {
-	Port           int
-	DatabaseURL    string
-	AppEnv         string
-	AWSRegion      string
-	AWSAccessKeyID string
-	AWSSecretKey   string
-	SESFromAddress string
-	SMTPHost       string
-	SMTPPort       string
-	SMTPFrom       string
-	UmamiHref      string
-	UmamiWebsiteID string
+	Env         Environment
+	Server      ServerConfig
+	DatabaseURL string
+	SMTP        SMTPConfig
+	SES         SESConfig
 }
 
-func Load() (*Config, error) {
-	var errs []error
-
-	port, err := requireInt("PORT")
-	if err != nil {
-		errs = append(errs, err)
-	}
-
-	databaseURL, err := require("DATABASE_URL")
-	if err != nil {
-		errs = append(errs, err)
-	}
-
-	appEnv := os.Getenv("APP_ENV")
-	if appEnv == "" {
-		appEnv = "development"
-	}
-
-	var (
-		awsRegion      string
-		awsAccessKeyID string
-		awsSecretKey   string
-		sesFromAddress string
-		smtpHost       string
-		smtpPort       string
-		smtpFrom       string
-	)
-
-	if appEnv == "production" {
-		awsRegion, err = require("AWS_REGION")
-		if err != nil {
-			errs = append(errs, err)
-		}
-
-		awsAccessKeyID, err = require("AWS_ACCESS_KEY_ID")
-		if err != nil {
-			errs = append(errs, err)
-		}
-
-		awsSecretKey, err = require("AWS_SECRET_ACCESS_KEY")
-		if err != nil {
-			errs = append(errs, err)
-		}
-
-		sesFromAddress, err = require("SES_FROM_ADDRESS")
-		if err != nil {
-			errs = append(errs, err)
-		}
-	} else {
-		smtpHost = os.Getenv("SMTP_HOST")
-		if smtpHost == "" {
-			smtpHost = "127.0.0.1"
-		}
-
-		smtpFrom = os.Getenv("SMTP_FROM")
-		if smtpFrom == "" {
-			smtpFrom = "dev@localhost"
-		}
-
-		smtpPort = os.Getenv("SMTP_PORT")
-		if smtpPort == "" {
-			smtpPort = "1025"
-		}
-	}
-
-	if len(errs) > 0 {
-		return nil, errors.Join(errs...)
-	}
-
-	return &Config{
-		Port:           port,
-		DatabaseURL:    databaseURL,
-		AppEnv:         appEnv,
-		AWSRegion:      awsRegion,
-		AWSAccessKeyID: awsAccessKeyID,
-		AWSSecretKey:   awsSecretKey,
-		SESFromAddress: sesFromAddress,
-		SMTPHost:       smtpHost,
-		SMTPPort:       smtpPort,
-		SMTPFrom:       smtpFrom,
-		UmamiHref:      os.Getenv("UMAMI_HREF"),
-		UmamiWebsiteID: os.Getenv("UMAMI_WEBSITE_ID"),
-	}, nil
+type ServerConfig struct {
+	Port int
 }
 
-func require(key string) (string, error) {
-	v, ok := os.LookupEnv(key)
+type SMTPConfig struct {
+	Host string
+	Port int
+	From email.EmailAddress
+}
+
+type SESConfig struct {
+	Region string
+	From   email.EmailAddress
+}
+
+func Load() (Config, error) {
+	value, ok := os.LookupEnv("PORT")
 	if !ok {
-		return "", fmt.Errorf("env var %q is not set", key)
+		return Config{}, errors.New("PORT is required")
 	}
-	if v == "" {
-		return "", fmt.Errorf("env var %q is set but empty", key)
-	}
-	return v, nil
-}
 
-func requireInt(key string) (int, error) {
-	s, err := require(key)
-	if err != nil {
-		return 0, err
+	port, err := strconv.Atoi(value)
+	if err != nil || port < 1 || port > 65535 {
+		return Config{}, errors.New("PORT must be an integer between 1 and 65535")
 	}
-	n, err := strconv.Atoi(s)
-	if err != nil {
-		return 0, fmt.Errorf("env var %q must be an integer, got %q", key, s)
+	databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	if databaseURL == "" {
+		return Config{}, errors.New("DATABASE_URL is required")
 	}
-	return n, nil
+	env := Environment(os.Getenv("APP_ENV"))
+	switch env {
+	case "":
+		env = Development
+	case Development, Production:
+	default:
+		return Config{}, errors.New("APP_ENV must be development or production")
+	}
+	cfg := Config{
+		Env:         env,
+		Server:      ServerConfig{Port: port},
+		DatabaseURL: databaseURL,
+	}
+	var from, fromKey string
+	if env == Development {
+		cfg.SMTP.Host = strings.TrimSpace(os.Getenv("SMTP_HOST"))
+		if cfg.SMTP.Host == "" {
+			return Config{}, errors.New("SMTP_HOST is required")
+		}
+		if net.ParseIP(cfg.SMTP.Host) == nil && strings.ContainsAny(cfg.SMTP.Host, " \t\r\n:/\\@?#") {
+			return Config{}, errors.New("SMTP_HOST must be a hostname or IP address without a port")
+		}
+		value = os.Getenv("SMTP_PORT")
+		if value == "" {
+			return Config{}, errors.New("SMTP_PORT is required")
+		}
+		cfg.SMTP.Port, err = strconv.Atoi(value)
+		if err != nil || cfg.SMTP.Port < 1 || cfg.SMTP.Port > 65535 {
+			return Config{}, errors.New("SMTP_PORT must be an integer between 1 and 65535")
+		}
+		fromKey = "SMTP_FROM"
+		from = os.Getenv(fromKey)
+	} else {
+		cfg.SES.Region = strings.TrimSpace(os.Getenv("AWS_REGION"))
+		if cfg.SES.Region == "" {
+			return Config{}, errors.New("AWS_REGION is required")
+		}
+		fromKey = "SES_FROM_ADDRESS"
+		from = os.Getenv(fromKey)
+	}
+	if strings.TrimSpace(from) == "" {
+		return Config{}, errors.New(fromKey + " is required")
+	}
+	address, err := email.ParseEmailAddress(from)
+	if err != nil || string(address) != from {
+		return Config{}, errors.New(fromKey + " must be a bare email address without CR or LF")
+	}
+	if env == Development {
+		cfg.SMTP.From = address
+	} else {
+		cfg.SES.From = address
+	}
+	return cfg, nil
 }

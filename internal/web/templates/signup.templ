@@ -1,0 +1,324 @@
+package templates
+
+import (
+	"strconv"
+
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/alert"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/button"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/input"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/label"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/link"
+	"github.com/AugustinSorel/gym-graphs/internal/web/components/spinner"
+)
+
+type SignUpFormProps struct {
+	EmailAddress string
+	EmailError   string
+	FormError    string
+}
+
+type VerifyEmailAddressFormProps struct {
+	Code       string
+	CodeError  string
+	FormError  string
+	SuccessMsg string
+}
+
+type SetPasswordFormProps struct {
+	EmailAddress  string
+	PasswordError string
+	FormError     string
+}
+
+templ SignUp() {
+	@Layout() {
+		@OnboardingLayout(EmailStepIndicator()) {
+			<h1 class="text-xl lg:text-5xl text-center">create an account</h1>
+			@SignUpForm(SignUpFormProps{})
+		}
+	}
+}
+
+templ VerifyEmailAddress() {
+	@Layout() {
+		@OnboardingLayout(VerifyEmailStepIndicator()) {
+			<h1 class="text-xl lg:text-5xl text-center">verify your email</h1>
+			@VerifyEmailAddressForm(VerifyEmailAddressFormProps{})
+		}
+	}
+}
+
+templ SetPassword(emailAddress string) {
+	@Layout() {
+		@OnboardingLayout(SetPasswordStepIndicator()) {
+			<h1 class="text-xl lg:text-5xl text-center">set your password</h1>
+			@SetPasswordForm(SetPasswordFormProps{EmailAddress: emailAddress})
+		}
+	}
+}
+
+templ OnboardingLayout(currentStep templ.Component) {
+	<main class="grid lg:grid-cols-[1fr_auto_1fr] min-h-dvh">
+		<section class="bg-secondary hidden lg:grid p-20 gap-20 grid-rows-[auto_1fr] justify-content-center">
+			<header>
+				<span class="text-sm uppercase">gym graphs</span>
+			</header>
+			<div class="grid grid-rows-[1fr_auto_1fr]">
+				@currentStep
+			</div>
+		</section>
+		<hr class="bg-current w-1 h-full hidden lg:block"/>
+		<section class="max-w-xl w-full m-auto space-y-15 p-4">
+			{ children... }
+		</section>
+	</main>
+}
+
+templ EmailStepIndicator() {
+	@activeStep("01", "enter your email")
+	@upcomingSteps() {
+		@upcomingStepItem("02 \t verify your email")
+		@upcomingStepItem("03 \t set your password")
+	}
+}
+
+templ VerifyEmailStepIndicator() {
+	@activeStep("02", "verify your email")
+	@upcomingSteps() {
+		@upcomingStepItem("03 \t set your password")
+	}
+}
+
+templ SetPasswordStepIndicator() {
+	@activeStep("03", "set your password")
+}
+
+templ activeStep(number string, title string) {
+	<h1 class="row-start-2 flex flex-col">
+		<span class="text-[15rem] font-bold leading-[0.85]">
+			{ number }
+		</span>
+		<span class="text-3xl font-bold uppercase">
+			{ title }
+		</span>
+	</h1>
+}
+
+templ upcomingStepItem(text string) {
+	<li class="flex items-center whitespace-pre before:bg-current before:left:0 before:w-8 before:mr-3 before:h-px before:inline-block uppercase text-sm">
+		{ text }
+	</li>
+}
+
+templ upcomingSteps() {
+	<ol class="row-start-3 flex flex-col justify-end text-outline gap-1">
+		{ children... }
+	</ol>
+}
+
+templ SignUpForm(props SignUpFormProps) {
+	<form
+		id="sign-up-form"
+		action="/sign-up"
+		method="post"
+		hx-post="/sign-up"
+		hx-disable="find button[type='submit']"
+		hx-indicator="find button[type='submit']"
+		class="flex flex-col py-10 px-5 lg:px-10 gap-10"
+		hx-swap="outerHTML"
+	>
+		<div class="space-y-1">
+			@label.Label(label.Props{For: "email-address", Class: "text-base"}) {
+				email:
+			}
+			@input.Input(input.Props{
+				ID:          "email-address",
+				Name:        "email_address",
+				Type:        "email",
+				Placeholder: "hello@google.com",
+				Value:       props.EmailAddress,
+				Required:    true,
+				Attributes: templ.Attributes{
+					"autocomplete":   "email",
+					"autocapitalize": "none",
+					"spellcheck":     "false",
+				},
+			})
+			if props.EmailError != "" {
+				<p id="email-error" role="alert" class="text-sm text-destructive">{ props.EmailError }</p>
+			}
+		</div>
+		if props.FormError != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+				@alert.Title() {
+					creating your account failed
+				}
+				@alert.Description() {
+					{ props.FormError }
+				}
+			}
+		}
+		@button.Button(button.Props{
+			Type: button.TypeSubmit,
+		}) {
+			continue
+			@spinner.Spinner()
+		}
+		<p class="text-right text-sm">
+			already have an account? 
+			@link.Link(link.Props{
+				Href: "/sign-in",
+			}) {
+				sign in
+			}
+		</p>
+	</form>
+}
+
+templ SetPasswordForm(props SetPasswordFormProps) {
+	{{ descriptionID := "password-help" }}
+	if props.PasswordError != "" {
+		{{ descriptionID += " password-error" }}
+	}
+	<form
+		action="/sign-up/set-password"
+		method="post"
+		hx-post="/sign-up/set-password"
+		hx-disable="find button[type='submit']"
+		hx-indicator="find button[type='submit']"
+		class="flex flex-col py-10 px-5 lg:px-10 gap-10"
+		hx-swap="outerHTML"
+	>
+		<input type="hidden" name="email" autocomplete="email" value={ props.EmailAddress }/>
+		<label class="grid gap-1 has-[>[aria-invalid=true]]:text-destructive">
+			password:
+			@input.Input(input.Props{
+				ID:          "password",
+				Type:        "password",
+				Placeholder: "********",
+				Name:        "password",
+				Required:    true,
+				Attributes: templ.Attributes{
+					"autocomplete":     "new-password",
+					"aria-invalid":     strconv.FormatBool(props.PasswordError != ""),
+					"aria-describedby": descriptionID,
+				},
+			})
+			if props.PasswordError != "" {
+				<p id="password-error" role="alert" class="text-destructive text-sm">
+					{ props.PasswordError }
+				</p>
+			}
+		</label>
+		if props.FormError != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+				@alert.Title() {
+					something went wrong
+				}
+				@alert.Description() {
+					{ props.FormError }
+				}
+			}
+		}
+		@button.Button(button.Props{Type: button.TypeSubmit}) {
+			set password
+			@spinner.Spinner()
+		}
+		@button.Button(button.Props{
+			Variant: button.VariantLink,
+			Type:    button.TypeButton,
+			Class:   "ml-auto",
+			Attributes: templ.Attributes{
+				"hx-post":    "/sign-up/verify-email-address/cancel",
+				"hx-disable": "this",
+				"hx-target":  "closest form",
+				"hx-swap":    "outerHTML",
+			},
+		}) {
+			cancel
+			@spinner.Spinner()
+		}
+	</form>
+}
+
+templ VerifyEmailAddressForm(props VerifyEmailAddressFormProps) {
+	<form
+		hx-post="/sign-up/verify-email-address"
+		hx-disable="find button[type='submit']"
+		hx-indicator="find button[type='submit']"
+		class="flex flex-col py-10 px-5 lg:px-10 gap-10"
+		hx-swap="outerHTML"
+	>
+		<label class="grid gap-1 has-[>[aria-invalid=true]]:text-destructive">
+			verification code:
+			@input.Input(input.Props{
+				Type:        "text",
+				Placeholder: "123456",
+				Name:        "code",
+				Value:       props.Code,
+				Attributes: templ.Attributes{
+					"inputmode":    "numeric",
+					"aria-invalid": strconv.FormatBool(props.CodeError != ""),
+				},
+			})
+			if props.CodeError != "" {
+				<p class="text-destructive text-sm">
+					{ props.CodeError }
+				</p>
+			}
+		</label>
+		if props.FormError != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantDestructive}) {
+				@alert.Title() {
+					something went wrong
+				}
+				@alert.Description() {
+					{ props.FormError }
+				}
+			}
+		}
+		if props.SuccessMsg != "" {
+			@alert.Alert(alert.Props{Variant: alert.VariantSuccess}) {
+				@alert.Title() {
+					verification code sent
+				}
+				@alert.Description() {
+					{ props.SuccessMsg }
+				}
+			}
+		}
+		@button.Button(button.Props{Type: button.TypeSubmit}) {
+			verify
+			@spinner.Spinner()
+		}
+		<div class="flex justify-between">
+			@button.Button(button.Props{
+				Variant: button.VariantLink,
+				Type:    button.TypeButton,
+				Attributes: templ.Attributes{
+					"hx-post":    "/sign-up/verify-email-address/resend",
+					"hx-disable": "this",
+					"hx-target":  "closest form",
+					"hx-swap":    "outerHTML",
+				},
+			}) {
+				resend verification code
+				@spinner.Spinner()
+			}
+			@button.Button(button.Props{
+				Variant: button.VariantLink,
+				Type:    button.TypeButton,
+				Class:   "ml-auto",
+				Attributes: templ.Attributes{
+					"hx-post":    "/sign-up/verify-email-address/cancel",
+					"hx-disable": "this",
+					"hx-target":  "closest form",
+					"hx-swap":    "outerHTML",
+				},
+			}) {
+				cancel
+				@spinner.Spinner()
+			}
+		</div>
+	</form>
+}
