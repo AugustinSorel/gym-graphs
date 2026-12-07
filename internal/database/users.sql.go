@@ -7,6 +7,8 @@ package database
 
 import (
 	"context"
+
+	"github.com/AugustinSorel/gym-graphs/internal/id"
 )
 
 const emailExists = `-- name: EmailExists :one
@@ -21,4 +23,25 @@ func (q *Queries) EmailExists(ctx context.Context, emailAddress string) (bool, e
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const getSignInCredentials = `-- name: GetSignInCredentials :one
+SELECT users.id, users.password_hash FROM users
+WHERE lower(users.email_address) = lower($1::text)
+AND (
+    SELECT count(*) FROM users AS matches
+    WHERE lower(matches.email_address) = lower($1::text)
+) = 1
+`
+
+type GetSignInCredentialsRow struct {
+	ID           id.UserID
+	PasswordHash []byte
+}
+
+func (q *Queries) GetSignInCredentials(ctx context.Context, emailAddress string) (GetSignInCredentialsRow, error) {
+	row := q.db.QueryRow(ctx, getSignInCredentials, emailAddress)
+	var i GetSignInCredentialsRow
+	err := row.Scan(&i.ID, &i.PasswordHash)
+	return i, err
 }

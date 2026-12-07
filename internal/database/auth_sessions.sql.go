@@ -12,6 +12,31 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createSignInSession = `-- name: CreateSignInSession :one
+INSERT INTO auth_sessions (user_id, secret_hash)
+SELECT users.id, $1::bytea FROM users
+WHERE users.id = $2 AND users.password_hash = $3::bytea
+RETURNING auth_sessions.id, auth_sessions.created_at
+`
+
+type CreateSignInSessionParams struct {
+	SecretHash   []byte
+	UserID       id.UserID
+	PasswordHash []byte
+}
+
+type CreateSignInSessionRow struct {
+	ID        id.AuthSessionID
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) CreateSignInSession(ctx context.Context, arg CreateSignInSessionParams) (CreateSignInSessionRow, error) {
+	row := q.db.QueryRow(ctx, createSignInSession, arg.SecretHash, arg.UserID, arg.PasswordHash)
+	var i CreateSignInSessionRow
+	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
+}
+
 const getAuthSession = `-- name: GetAuthSession :one
 SELECT secret_hash, created_at
 FROM auth_sessions

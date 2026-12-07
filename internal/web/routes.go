@@ -13,6 +13,8 @@ func NewRouter(assetFiles fs.FS, queries *database.Queries, transactions databas
 	h := &handler{queries: queries, transactions: transactions, env: env, sender: sender}
 	mux := http.NewServeMux()
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(assetFiles)))
+	mux.Handle("GET /sign-in", h.requireGuest(http.HandlerFunc(showSignIn)))
+	mux.Handle("POST /sign-in", h.requireGuest(http.HandlerFunc(h.submitSignIn)))
 	mux.Handle("GET /sign-up", h.requireGuest(http.HandlerFunc(showSignUp)))
 	mux.Handle("POST /sign-up", h.requireGuest(http.HandlerFunc(h.submitSignUp)))
 	mux.Handle("GET /sign-up/verify-email-address", h.requireGuest(
@@ -31,5 +33,5 @@ func NewRouter(assetFiles fs.FS, queries *database.Queries, transactions databas
 	mux.Handle("POST /sign-up/set-password", h.requireGuest(
 		h.requireSignUpState(account.SignUpEmailVerified)(http.HandlerFunc(h.submitSetPassword)),
 	))
-	return mux
+	return http.NewCrossOriginProtection().Handler(mux)
 }
