@@ -13,7 +13,7 @@ pub type StartError {
   MailError(mail.SendError)
 }
 
-pub fn start(db: pog.Connection, mailer: mail.Mailer, email_address: String) {
+pub fn start(db: pog.Connection, mailer: mail.Mailer, email: Email) {
   let code = email_verification_code.generate()
   let secret = session.generate_secret()
   let secret_hash =
@@ -23,30 +23,39 @@ pub fn start(db: pog.Connection, mailer: mail.Mailer, email_address: String) {
     sql.create_sign_up_session(
       db,
       secret_hash,
-      email_address,
+      email.value,
       code |> email_verification_code.to_string,
     )
     |> result.map_error(DatabaseError)
     |> result.try(fn(rows) {
       case rows {
-        pog.Returned(_, rows: [entity]) -> Ok(map_sign_up_session(entity.id))
+        pog.Returned(_, rows: [entity]) ->
+          Ok(map_sign_up_session(entity.id, entity.email_address))
         pog.Returned(_, rows: _) -> Error(EmailAlreadyUsed)
       }
     }),
   )
 
   use Nil <- result.try(
-    mailer(email_address, mails.sign_up_code(code))
+    mailer(email.value, mails.sign_up_code(code))
     |> result.map_error(MailError),
   )
 
   Ok(session.encode_token(sign_up_session.id, secret))
 }
 
-type SignUpSession {
-  SignUpSession(id: Id(SignUpSession))
+pub opaque type Email {
+  Email(value: String)
 }
 
-fn map_sign_up_session(id: Int) {
-  SignUpSession(id: id.from_int(id))
+pub fn to_email(value: String) {
+  Email(value)
+}
+
+type SignUpSession {
+  SignUpSession(id: Id(SignUpSession), email: Email)
+}
+
+fn map_sign_up_session(id: Int, email: String) {
+  SignUpSession(id: id.from_int(id), email: Email(email))
 }

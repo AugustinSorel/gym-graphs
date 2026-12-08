@@ -30,6 +30,10 @@ pub opaque type EncodedToken {
   EncodedToken(value: String)
 }
 
+pub fn encoded_token_to_string(token: EncodedToken) {
+  token.value
+}
+
 pub fn encode_token(id: Id(a), secret: SessionSecret) {
   let encoded_secret = bit_array.base64_encode(secret.value, False)
   { int.to_string(id.to_int(id)) <> "." <> encoded_secret } |> EncodedToken

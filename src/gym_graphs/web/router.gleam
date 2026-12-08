@@ -1,4 +1,4 @@
-import gleam/http.{Delete, Get, Patch, Post}
+import gleam/http.{Get, Post}
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/web/handlers/sign_up_handler
 import gym_graphs/web/middleware
