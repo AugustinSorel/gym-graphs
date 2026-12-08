@@ -85,6 +85,48 @@ returning *;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `refresh_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/refresh_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type RefreshAuthSessionRow {
+  RefreshAuthSessionRow(id: Int)
+}
+
+/// Runs the `refresh_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/refresh_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn refresh_auth_session(
+  db: pog.Connection,
+  id: Int,
+  secret_hash: BitArray,
+  arg_3: Int,
+) -> Result(pog.Returned(RefreshAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(RefreshAuthSessionRow(id:))
+  }
+
+  "update auth_sessions
+set last_active_at = greatest(last_active_at, statement_timestamp())
+where id = $1
+  and secret_hash = $2
+  and last_active_at > statement_timestamp() - ($3::integer * interval '1 second')
+returning id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.bytea(secret_hash))
+  |> pog.parameter(pog.int(arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_auth_session` query
 /// defined in `./src/gym_graphs/identity/sql/select_auth_session.sql`.
 ///
