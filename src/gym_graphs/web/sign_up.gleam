@@ -33,8 +33,7 @@ pub fn start(req: wisp.Request, ctx: Ctx) -> wisp.Response {
 
   case sign_up.start(ctx.db, ctx.mailer, input.email) {
     Ok(token) ->
-      wisp.created()
-      |> wisp.set_header("HX-Redirect", "/sign-up/verify-email-address")
+      web.redirect(req, to: "/sign-up/verify-email-address")
       |> wisp.set_cookie(
         req,
         name: cookies.sign_up_session().name,

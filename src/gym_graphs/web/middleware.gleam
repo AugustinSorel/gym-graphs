@@ -40,7 +40,7 @@ pub fn require_guest(
   use token <- web.require_ok(token)
 
   case auth.verify_token(ctx.db, token) {
-    Ok(Nil) -> wisp.redirect(to: "/exercises")
+    Ok(Nil) -> web.redirect(req, to: "/exercises")
     Error(auth.AuthSessionNotFound)
     | Error(auth.MalformedToken)
     | Error(auth.InvalidSecret) -> n()
