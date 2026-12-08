@@ -3,13 +3,13 @@ import gleam/string
 import gym_graphs/identity/sign_up.{type Email}
 
 pub type StartForm {
-  StartForm(email_address: Email)
+  StartForm(email: Email)
 }
 
-pub fn start() {
+pub fn start() -> form.Form(StartForm) {
   form.new({
     use email <- form.field("email", email_field())
-    form.success(StartForm(email))
+    form.success(StartForm(email:))
   })
 }
 

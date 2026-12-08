@@ -3,7 +3,8 @@ import gleam/bool
 import gleam/list
 import gleam/result
 import gleam/string
-import gym_graphs/web/forms/sign_up_form.{type StartForm}
+import gym_graphs/web/layout
+import gym_graphs/web/sign_up/form.{type StartForm} as _
 import gym_graphs/web/ui
 import lustre/attribute
 import lustre/element.{type Element}
@@ -20,7 +21,7 @@ fn sign_up_layout(
   heading: String,
   children: Element(a),
 ) -> Element(a) {
-  ui.layout([
+  layout.document([
     html.main([attribute.class("grid lg:grid-cols-[1fr_auto_1fr] min-h-dvh")], [
       html.section(
         [
@@ -49,7 +50,7 @@ fn sign_up_layout(
   ])
 }
 
-fn current_step_indication(current_step: CurrentStep) {
+fn current_step_indication(current_step: CurrentStep) -> Element(a) {
   let email_step = #("01", "enter your email")
   let verify_step = #("02", "verify your email")
   let password_step = #("03", "set your password")

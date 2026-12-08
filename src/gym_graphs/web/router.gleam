@@ -1,15 +1,15 @@
 import gleam/http.{Get, Post}
 import gym_graphs/ctx.{type Ctx}
-import gym_graphs/web/handlers/sign_up_handler
 import gym_graphs/web/middleware
+import gym_graphs/web/sign_up
 import wisp.{type Request}
 
-pub fn handle_request(req: Request, ctx: Ctx) {
+pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
   use req <- middleware.global(req)
 
   case req.method, wisp.path_segments(req) {
-    Get, ["sign-up"] -> sign_up_handler.view_start_page()
-    Post, ["sign-up"] -> sign_up_handler.start(req, ctx)
+    Get, ["sign-up"] -> sign_up.view_start_page()
+    Post, ["sign-up"] -> sign_up.start(req, ctx)
 
     _, _ -> wisp.not_found()
   }
