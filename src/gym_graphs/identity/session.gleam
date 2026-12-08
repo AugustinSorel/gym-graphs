@@ -22,8 +22,12 @@ pub fn hash_secret(secret: SessionSecret) {
   crypto.hash(crypto.Sha256, secret.value) |> SessionSecretHash
 }
 
-pub fn secret_hash_to_bit_array(secret: SessionSecretHash) {
-  secret.value
+pub fn secret_hash_to_bit_array(secret_hash: SessionSecretHash) {
+  secret_hash.value
+}
+
+pub fn bit_array_to_secret_hash(secret_hash: BitArray) {
+  SessionSecretHash(secret_hash)
 }
 
 pub opaque type EncodedToken {

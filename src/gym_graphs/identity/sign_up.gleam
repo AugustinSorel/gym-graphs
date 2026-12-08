@@ -1,4 +1,6 @@
+import gleam/option
 import gleam/result
+import gym_graphs/db
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/email_verification_code
 import gym_graphs/identity/mails
@@ -26,13 +28,11 @@ pub fn start(db: pog.Connection, mailer: mail.Mailer, email: Email) {
       email.value,
       code |> email_verification_code.to_string,
     )
+    |> result.map(db.extract_row)
     |> result.map_error(DatabaseError)
-    |> result.try(fn(rows) {
-      case rows {
-        pog.Returned(_, rows: [entity]) ->
-          Ok(map_sign_up_session(entity.id, entity.email_address))
-        pog.Returned(_, rows: _) -> Error(EmailAlreadyUsed)
-      }
+    |> result.try(option.to_result(_, EmailAlreadyUsed))
+    |> result.map(fn(entity) {
+      map_sign_up_session(entity.id, entity.email_address)
     }),
   )
 

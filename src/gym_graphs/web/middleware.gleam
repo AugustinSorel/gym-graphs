@@ -1,9 +1,15 @@
-import wisp
+import gleam/result
+import gleam/string
+import gym_graphs/ctx
+import gym_graphs/identity/auth
+import gym_graphs/web/cookies
+import gym_graphs/web/web
+import wisp.{type Request, type Response}
 
 pub fn global(
-  req: wisp.Request,
-  handle_request: fn(wisp.Request) -> wisp.Response,
-) -> wisp.Response {
+  req: Request,
+  handle_request: fn(Request) -> Response,
+) -> Response {
   let req = wisp.method_override(req)
   use <- wisp.log_request(req)
   use <- wisp.rescue_crashes
@@ -20,4 +26,27 @@ fn get_static_directory() -> String {
   let assert Ok(priv_directory) = wisp.priv_directory("gym_graphs")
 
   priv_directory <> "/static"
+}
+
+pub fn require_guest(
+  req: Request,
+  ctx: ctx.Ctx,
+  n: fn() -> Response,
+) -> Response {
+  let token =
+    wisp.get_cookie(req, cookies.auth_session().name, wisp.Signed)
+    |> result.map_error(fn(_) { n() })
+
+  use token <- web.require_ok(token)
+
+  case auth.verify_token(ctx.db, token) {
+    Ok(Nil) -> wisp.redirect(to: "/exercises")
+    Error(auth.AuthSessionNotFound)
+    | Error(auth.MalformedToken)
+    | Error(auth.InvalidSecret) -> n()
+    Error(auth.DbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }
+  }
 }

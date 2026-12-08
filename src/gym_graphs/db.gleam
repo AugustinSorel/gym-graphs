@@ -1,0 +1,9 @@
+import gleam/option
+import pog
+
+pub fn extract_row(idk: pog.Returned(a)) -> option.Option(a) {
+  case idk {
+    pog.Returned(_, rows: [entity]) -> option.Some(entity)
+    pog.Returned(_, rows: _) -> option.None
+  }
+}
