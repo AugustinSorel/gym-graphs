@@ -48,10 +48,7 @@ pub fn start(req: wisp.Request, ctx: Ctx) {
     Error(sign_up.EmailAlreadyUsed) ->
       sign_up_form.start()
       |> form.add_values(formdata.values)
-      |> form.add_error(
-        "root",
-        form.CustomError("Email address already taken."),
-      )
+      |> form.add_error("root", form.CustomError("Email already taken."))
       |> sign_up_view.register_form()
       |> element.to_string()
       |> wisp.html_response(409)

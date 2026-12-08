@@ -22,9 +22,9 @@ fn get_static_directory() -> String {
   priv_directory <> "/static"
 }
 
-pub fn require_ok(idk: Result(data, wisp.Response), n) {
-  case idk {
-    Ok(data) -> n(data)
+pub fn require_ok(res: Result(data, wisp.Response), next) {
+  case res {
+    Ok(data) -> next(data)
     Error(res) -> res
   }
 }
