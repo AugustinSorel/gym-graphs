@@ -8,16 +8,16 @@ import gym_graphs/web/cookies
 import gym_graphs/web/sign_up/form as sign_up_form
 import gym_graphs/web/sign_up/view
 import gym_graphs/web/web
-import wisp
+import wisp.{type Request, type Response}
 
-pub fn view_start_page() -> wisp.Response {
+pub fn view_start_page() -> Response {
   sign_up_form.start()
   |> view.register_form()
   |> view.register_page()
   |> web.html_response(200)
 }
 
-pub fn start(req: wisp.Request, ctx: Ctx) -> wisp.Response {
+pub fn start(req: Request, ctx: Ctx) -> Response {
   use formdata <- wisp.require_form(req)
 
   let raw_form =
