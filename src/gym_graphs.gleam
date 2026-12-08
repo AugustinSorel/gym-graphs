@@ -3,6 +3,8 @@ import gleam/otp/static_supervisor
 import gleam/result
 import gym_graphs/config
 import gym_graphs/ctx
+import gym_graphs/mail/ses
+import gym_graphs/mail/smtp
 import gym_graphs/web/router
 import mist
 import pog
@@ -17,16 +19,14 @@ pub fn main() {
   let pool_name = process.new_name("db_pool")
   let db = pog.named_connection(pool_name)
 
-  // let mailer = case config.mailer {
-  //   config.SmtpMailer(host:, port:, from_address:) -> {
-  //     smtp.new(host, port, from_address)
-  //   }
-  //   config.SesMailer(access_key_id:, secret_access_key:, region:, from_address:) -> {
-  //     ses.new(access_key_id, secret_access_key, region, from_address)
-  //   }
-  // }
-  // let ctx = ctx.new(db, mailer)
-  let ctx = ctx.new(db)
+  let mailer = case config.mailer {
+    config.SmtpMailer(host:, port:, from_address:) ->
+      smtp.new(host, port, from_address)
+    config.SesMailer(access_key_id:, secret_access_key:, region:, from_address:) ->
+      ses.new(access_key_id, secret_access_key, region, from_address)
+  }
+
+  let ctx = ctx.new(db, mailer)
 
   let assert Ok(pool_child) =
     pog.url_config(pool_name, config.database_url)

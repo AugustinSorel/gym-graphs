@@ -1,25 +1,31 @@
 import gleam/result
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/email_verification_code
+import gym_graphs/identity/mails
 import gym_graphs/identity/session
 import gym_graphs/identity/sql
+import gym_graphs/mail
 import pog
 
 pub type StartError {
   EmailAlreadyUsed
   DatabaseError(pog.QueryError)
+  MailError(mail.SendError)
 }
 
-pub fn start(db: pog.Connection) {
+pub fn start(db: pog.Connection, mailer: mail.Mailer, email_address: String) {
+  let code = email_verification_code.generate()
   let secret = session.generate_secret()
   let secret_hash =
     secret |> session.hash_secret |> session.secret_hash_to_bit_array
 
-  let code =
-    email_verification_code.generate() |> email_verification_code.to_string
-
   use sign_up_session <- result.try(
-    sql.create_sign_up_session(db, secret_hash, "", code)
+    sql.create_sign_up_session(
+      db,
+      secret_hash,
+      email_address,
+      code |> email_verification_code.to_string,
+    )
     |> result.map_error(DatabaseError)
     |> result.try(fn(rows) {
       case rows {
@@ -29,7 +35,10 @@ pub fn start(db: pog.Connection) {
     }),
   )
 
-  //TODO: send email and code
+  use Nil <- result.try(
+    mailer(email_address, mails.sign_up_code(code))
+    |> result.map_error(MailError),
+  )
 
   Ok(session.encode_token(sign_up_session.id, secret))
 }

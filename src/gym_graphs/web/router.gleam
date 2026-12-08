@@ -9,7 +9,7 @@ pub fn handle_request(req: Request, ctx: Ctx) {
 
   case req.method, wisp.path_segments(req) {
     Get, ["sign-up"] -> sign_up_handler.view_start_page()
-    Post, ["sign-up"] -> sign_up_handler.start(ctx)
+    Post, ["sign-up"] -> sign_up_handler.start(req, ctx)
 
     _, _ -> wisp.not_found()
   }
