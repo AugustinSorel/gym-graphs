@@ -18,6 +18,7 @@ pub type StartError {
   MailError(mail.SendError)
 }
 
+//FIX: make start not leak email
 pub fn start(db: pog.Connection, mailer: mail.Mailer, email: Email) {
   let code = email_verification_code.generate()
   let secret = session.generate_secret()
