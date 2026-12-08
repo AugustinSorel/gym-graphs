@@ -24,8 +24,8 @@ create table users (
     weight_unit weight_unit not null default 'kg',
     one_rep_max_algorithm one_rep_max_algorithm not null default 'epley',
     password_hash text not null,
-    created_at timestamp default now() not null,
-    updated_at timestamp default now() not null
+    created_at timestamp default (now() at time zone 'UTC') not null,
+    updated_at timestamp default (now() at time zone 'UTC') not null
 );
 
 create trigger update_users_modtime

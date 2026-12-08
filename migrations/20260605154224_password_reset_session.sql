@@ -5,8 +5,8 @@ create table password_reset_sessions (
     secret_hash bytea not null,
     email_code_hash text not null,
     user_identity_verified_at timestamp,
-    created_at timestamp default now() not null,
-    updated_at timestamp default now() not null
+    created_at timestamp default (now() at time zone 'UTC') not null,
+    updated_at timestamp default (now() at time zone 'UTC') not null
 );
 
 create trigger update_password_reset_sessions_modtime

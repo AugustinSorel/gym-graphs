@@ -4,8 +4,8 @@ create table account_deletion_sessions (
     auth_session_id integer references auth_sessions(id) on delete cascade not null,
     secret_hash bytea not null,
     user_identity_verified_at timestamp,
-    created_at timestamp default now() not null,
-    updated_at timestamp default now() not null
+    created_at timestamp default (now() at time zone 'UTC') not null,
+    updated_at timestamp default (now() at time zone 'UTC') not null
 );
 
 create trigger update_account_deletion_sessions_modtime
