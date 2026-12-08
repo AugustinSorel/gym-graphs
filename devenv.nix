@@ -41,6 +41,7 @@
 
   processes.api = {
     exec = "gleam run ./";
+    restart.on = "never";
     watch = {
       paths = [
         ./src
