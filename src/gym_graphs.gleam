@@ -3,7 +3,7 @@ import gleam/otp/static_supervisor
 import gleam/result
 import gym_graphs/config
 import gym_graphs/ctx
-import gym_graphs/router
+import gym_graphs/web/router
 import mist
 import pog
 import wisp

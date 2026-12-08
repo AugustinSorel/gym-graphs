@@ -2,8 +2,7 @@
 
 {
   env = {
-    DATABASE_URL = "postgres://127.0.0.1:5432/gym_graphs";
-
+    DATABASE_URL = "postgres://" + builtins.getEnv "USER" + "@localhost:5432/gym_graphs";
     SECRET_KEY_BASE = "51ab65e573f8a9f5454c31327d917fbb04ea1594507f0b35d32af7f956a7c503";
 
     PORT = 8000;

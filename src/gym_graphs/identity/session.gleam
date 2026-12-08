@@ -1,0 +1,60 @@
+import gleam/bit_array
+import gleam/bool
+import gleam/crypto
+import gleam/int
+import gleam/result
+import gleam/string
+import gym_graphs/id.{type Id}
+
+pub opaque type SessionSecret {
+  SessionSecret(value: BitArray)
+}
+
+pub fn generate_secret() {
+  crypto.strong_random_bytes(32) |> SessionSecret
+}
+
+pub opaque type SessionSecretHash {
+  SessionSecretHash(value: BitArray)
+}
+
+pub fn hash_secret(secret: SessionSecret) {
+  crypto.hash(crypto.Sha256, secret.value) |> SessionSecretHash
+}
+
+pub fn secret_hash_to_bit_array(secret: SessionSecretHash) {
+  secret.value
+}
+
+pub opaque type EncodedToken {
+  EncodedToken(value: String)
+}
+
+pub fn encode_token(id: Id(a), secret: SessionSecret) {
+  let encoded_secret = bit_array.base64_encode(secret.value, False)
+  { int.to_string(id.to_int(id)) <> "." <> encoded_secret } |> EncodedToken
+}
+
+pub fn decode_token(raw) {
+  use #(raw_id, raw_secret) <- result.try({
+    case string.split(raw, on: ".") {
+      [raw_id, raw_secret] -> Ok(#(raw_id, raw_secret))
+      _ -> Error(Nil)
+    }
+  })
+
+  use id <- result.try(int.parse(raw_id))
+
+  use secret <- result.map(bit_array.base64_decode(raw_secret))
+
+  #(id, SessionSecret(secret))
+}
+
+pub fn verify(secret_hash: SessionSecretHash, secret: SessionSecret) {
+  let is_secret_valid =
+    crypto.secure_compare(hash_secret(secret).value, secret_hash.value)
+
+  use <- bool.guard(when: !is_secret_valid, return: Error(Nil))
+
+  Ok(Nil)
+}
