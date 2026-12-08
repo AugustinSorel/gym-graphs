@@ -30,6 +30,7 @@ pub fn main() {
 
   let assert Ok(pool_child) =
     pog.url_config(pool_name, config.database_url)
+    |> result.map(pog.connection_parameter(_, "TimeZone", "UTC"))
     |> result.map(pog.supervised)
 
   let http_child =

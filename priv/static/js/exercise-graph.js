@@ -5,10 +5,29 @@ const formatExerciseGraphDate = (date) =>
     timeZone: "UTC",
   });
 
+function parseExerciseGraphInstant(value) {
+  // Chart points are instants, not calendar dates or browser-local datetimes.
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+  ) {
+    throw new TypeError(
+      "Exercise graph dates must be explicit ISO datetimes with Z or an offset",
+    );
+  }
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    throw new RangeError(
+      "Exercise graph dates must be valid explicit ISO datetimes",
+    );
+  }
+  return date;
+}
+
 function renderExerciseGraph(container, points) {
   const unit = container.dataset.unit || "kg";
   const data = points.map((point) => ({
-    date: new Date(point.date),
+    date: parseExerciseGraphInstant(point.date),
     value: point.oneRepMax,
   }));
 
@@ -43,7 +62,7 @@ function renderExerciseGraph(container, points) {
     .append("g")
     .attr("transform", `translate(${margin.left},${margin.top})`);
   const x = d3
-    .scaleTime()
+    .scaleUtc()
     .domain(d3.extent(data, (point) => point.date))
     .range([0, innerWidth]);
   const max = d3.max(data, (point) => point.value) ?? 0;
