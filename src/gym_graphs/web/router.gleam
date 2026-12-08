@@ -17,6 +17,11 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       sign_up.start(req, ctx)
     }
 
+    Get, ["sign-up", "verify-email-address"] -> {
+      use <- middleware.require_guest(req, ctx)
+      sign_up.view_verify_email_page(req, ctx)
+    }
+
     _, _ -> wisp.not_found()
   }
 }

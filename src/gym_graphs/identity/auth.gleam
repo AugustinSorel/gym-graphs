@@ -21,14 +21,14 @@ pub fn verify_token(db: pog.Connection, token: String) {
   )
 
   use auth_session <- result.try(
-    sql.select_auth_session(db, id)
+    sql.select_auth_session(db, id.to_int(id))
     |> result.map(db.extract_row)
     |> result.map_error(DbError)
     |> result.try(option.to_result(_, AuthSessionNotFound))
     |> result.map(fn(entity) { map_auth_session(entity.id, entity.secret_hash) }),
   )
 
-  use _ <- result.try(
+  use Nil <- result.try(
     session.verify(auth_session.secret_hash, secret)
     |> result.replace_error(InvalidSecret),
   )

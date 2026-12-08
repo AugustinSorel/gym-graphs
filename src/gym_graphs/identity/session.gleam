@@ -43,7 +43,7 @@ pub fn encode_token(id: Id(a), secret: SessionSecret) {
   { int.to_string(id.to_int(id)) <> "." <> encoded_secret } |> EncodedToken
 }
 
-pub fn decode_token(raw) {
+pub fn decode_token(raw: String) -> Result(#(Id(a), SessionSecret), Nil) {
   use #(raw_id, raw_secret) <- result.try({
     case string.split(raw, on: ".") {
       [raw_id, raw_secret] -> Ok(#(raw_id, raw_secret))
@@ -55,7 +55,7 @@ pub fn decode_token(raw) {
 
   use secret <- result.map(bit_array.base64_decode(raw_secret))
 
-  #(id, SessionSecret(secret))
+  #(id.from_int(id), SessionSecret(secret))
 }
 
 pub fn verify(secret_hash: SessionSecretHash, secret: SessionSecret) {

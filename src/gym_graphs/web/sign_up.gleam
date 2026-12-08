@@ -1,4 +1,5 @@
 import formal/form
+import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/ctx.{type Ctx}
@@ -6,6 +7,7 @@ import gym_graphs/identity/session
 import gym_graphs/identity/sign_up
 import gym_graphs/web/cookies
 import gym_graphs/web/sign_up/form as sign_up_form
+import gym_graphs/web/sign_up/guard
 import gym_graphs/web/sign_up/view
 import gym_graphs/web/web
 import wisp.{type Request, type Response}
@@ -61,4 +63,13 @@ pub fn start(req: Request, ctx: Ctx) -> Response {
       |> web.html_response(500)
     }
   }
+}
+
+pub fn view_verify_email_page(req, ctx) -> Response {
+  use _sign_up_session <- guard.require_unverified(req, ctx)
+
+  sign_up_form.verify_email()
+  |> view.verify_email_form(option.None)
+  |> view.verify_email_page()
+  |> web.html_response(200)
 }

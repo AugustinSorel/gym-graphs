@@ -19,3 +19,7 @@ pub fn generate() {
 pub fn to_string(code: EmailVerificationCode) {
   code.value
 }
+
+pub fn from_string(code: String) {
+  EmailVerificationCode(code)
+}

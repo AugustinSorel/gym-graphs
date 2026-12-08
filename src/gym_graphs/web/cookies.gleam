@@ -1,6 +1,7 @@
 import gleam/float
 import gleam/time/duration
 import gym_graphs/identity/auth
+import gym_graphs/identity/sign_up
 
 pub type Cookie {
   Cookie(name: String, max_age: Int)
@@ -11,10 +12,7 @@ pub fn auth_session() {
 }
 
 pub fn sign_up_session() {
-  Cookie(
-    name: "sign_up_session_token",
-    max_age: duration.hours(24) |> duration.to_seconds() |> float.round(),
-  )
+  Cookie(name: "sign_up_session_token", max_age: sign_up.lifetime_seconds)
 }
 
 pub fn password_reset() {
