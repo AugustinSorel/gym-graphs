@@ -3,6 +3,7 @@ import gleam/result
 import gleam/time/timestamp
 import gym_graphs/db
 import gym_graphs/id.{type Id}
+import gym_graphs/identity/account
 import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/email_verification_code.{type EmailVerificationCode}
 import gym_graphs/identity/mails
@@ -132,4 +133,68 @@ pub fn verify_email_code(
   |> result.map_error(VerifyEmailCodeDatabaseFailure)
   |> result.try(option.to_result(_, SessionNoLongerValid))
   |> result.replace(Nil)
+}
+
+pub type SetPasswordError {
+  SetPasswordDatabaseFailure(pog.QueryError)
+  ResetSessionNoLongerValid
+}
+
+pub fn set_password(
+  reset_session: PasswordResetSession,
+  password: String,
+  db: pog.Connection,
+) -> Result(EncodedToken, SetPasswordError) {
+  let password_hash =
+    password |> account.hash_password |> account.password_hash_to_string
+  let secret = session.generate_secret()
+  let secret_hash =
+    secret |> session.hash_secret |> session.secret_hash_to_bit_array
+
+  pog.transaction(db, fn(tx) {
+    use reset_session <- result.try(
+      sql.consume_password_reset_session(
+        tx,
+        id.to_int(reset_session.id),
+        session.secret_hash_to_bit_array(reset_session.secret_hash),
+        cookies.max_age(cookies.PasswordReset),
+      )
+      |> result.map(db.extract_row)
+      |> result.map_error(SetPasswordDatabaseFailure)
+      |> result.try(option.to_result(_, ResetSessionNoLongerValid)),
+    )
+
+    use user <- result.try(
+      sql.update_user_password(tx, reset_session.user_id, password_hash)
+      |> result.map(db.extract_row)
+      |> result.map_error(SetPasswordDatabaseFailure)
+      |> result.try(option.to_result(_, ResetSessionNoLongerValid)),
+    )
+
+    use Nil <- result.try(
+      sql.delete_auth_sessions_for_user(tx, user.id)
+      |> result.map_error(SetPasswordDatabaseFailure)
+      |> result.replace(Nil),
+    )
+
+    use Nil <- result.try(
+      sql.delete_password_reset_sessions_for_user(tx, user.id)
+      |> result.map_error(SetPasswordDatabaseFailure)
+      |> result.replace(Nil),
+    )
+
+    use auth_session <- result.try(
+      sql.create_auth_session(tx, user.id, secret_hash)
+      |> result.map(db.assert_row)
+      |> result.map_error(SetPasswordDatabaseFailure),
+    )
+
+    Ok(session.encode_token(id.from_int(auth_session.id), secret))
+  })
+  |> result.map_error(fn(error) {
+    case error {
+      pog.TransactionRolledBack(error) -> error
+      pog.TransactionQueryError(error) -> SetPasswordDatabaseFailure(error)
+    }
+  })
 }

@@ -9,6 +9,48 @@ import gleam/option.{type Option}
 import gleam/time/timestamp.{type Timestamp}
 import pog
 
+/// A row you get from running the `consume_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/consume_password_reset_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type ConsumePasswordResetSessionRow {
+  ConsumePasswordResetSessionRow(user_id: Int)
+}
+
+/// Runs the `consume_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/consume_password_reset_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn consume_password_reset_session(
+  db: pog.Connection,
+  id: Int,
+  secret_hash: BitArray,
+  arg_3: Int,
+) -> Result(pog.Returned(ConsumePasswordResetSessionRow), pog.QueryError) {
+  let decoder = {
+    use user_id <- decode.field(0, decode.int)
+    decode.success(ConsumePasswordResetSessionRow(user_id:))
+  }
+
+  "delete from password_reset_sessions
+where id = $1
+  and secret_hash = $2
+  and user_identity_verified_at is not null
+  and created_at > statement_timestamp() - ($3::integer * interval '1 second')
+returning user_id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.bytea(secret_hash))
+  |> pog.parameter(pog.int(arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `create_auth_session` query
 /// defined in `./src/gym_graphs/identity/sql/create_auth_session.sql`.
 ///
@@ -245,6 +287,26 @@ pub fn delete_auth_session(
   |> pog.execute(db)
 }
 
+/// Runs the `delete_auth_sessions_for_user` query
+/// defined in `./src/gym_graphs/identity/sql/delete_auth_sessions_for_user.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn delete_auth_sessions_for_user(
+  db: pog.Connection,
+  arg_1: Int,
+) -> Result(pog.Returned(Nil), pog.QueryError) {
+  let decoder = decode.map(decode.dynamic, fn(_) { Nil })
+
+  "delete from auth_sessions where user_id = $1;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(arg_1))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// Runs the `delete_password_reset_session` query
 /// defined in `./src/gym_graphs/identity/sql/delete_password_reset_session.sql`.
 ///
@@ -258,6 +320,26 @@ pub fn delete_password_reset_session(
   let decoder = decode.map(decode.dynamic, fn(_) { Nil })
 
   "delete from password_reset_sessions where id = $1;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(arg_1))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
+/// Runs the `delete_password_reset_sessions_for_user` query
+/// defined in `./src/gym_graphs/identity/sql/delete_password_reset_sessions_for_user.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn delete_password_reset_sessions_for_user(
+  db: pog.Connection,
+  arg_1: Int,
+) -> Result(pog.Returned(Nil), pog.QueryError) {
+  let decoder = decode.map(decode.dynamic, fn(_) { Nil })
+
+  "delete from password_reset_sessions where user_id = $1;
 "
   |> pog.query
   |> pog.parameter(pog.int(arg_1))
@@ -565,6 +647,41 @@ pub fn select_user_by_email(
 "
   |> pog.query
   |> pog.parameter(pog.text(arg_1))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
+/// A row you get from running the `update_user_password` query
+/// defined in `./src/gym_graphs/identity/sql/update_user_password.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type UpdateUserPasswordRow {
+  UpdateUserPasswordRow(id: Int)
+}
+
+/// Runs the `update_user_password` query
+/// defined in `./src/gym_graphs/identity/sql/update_user_password.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn update_user_password(
+  db: pog.Connection,
+  id: Int,
+  password_hash: String,
+) -> Result(pog.Returned(UpdateUserPasswordRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(UpdateUserPasswordRow(id:))
+  }
+
+  "update users set password_hash = $2 where id = $1 returning id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.text(password_hash))
   |> pog.returning(decoder)
   |> pog.execute(db)
 }

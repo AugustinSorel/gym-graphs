@@ -66,6 +66,8 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       password_reset.cancel(req, ctx)
     Get, ["reset-password", "set-new-password"] ->
       password_reset.view_set_password_page(req, ctx)
+    Post, ["reset-password", "set-new-password"] ->
+      password_reset.set_password(req, ctx)
 
     Post, ["sign-out"] -> {
       use auth_session <- middleware.require_auth(req, ctx)

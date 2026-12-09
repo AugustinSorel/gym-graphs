@@ -136,3 +136,41 @@ pub fn cancel(req: Request, ctx: Ctx) -> Response {
     }
   }
 }
+
+pub fn set_password(req: Request, ctx: Ctx) -> Response {
+  use reset_session <- guard.require_verified(req, ctx)
+  use formdata <- wisp.require_form(req)
+
+  let raw_form =
+    password_reset_form.set_password()
+    |> form.add_values(formdata.values)
+    |> form.add_string("email", email.to_string(reset_session.email))
+
+  use input <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form |> view.set_password_form() |> web.html_response(422)
+    }),
+  )
+
+  let password_reset_token =
+    password_reset.set_password(reset_session, input.password, ctx.db)
+    |> result.map(session.encoded_token_to_string)
+
+  case password_reset_token {
+    Ok(token) ->
+      web.redirect(req, "/")
+      |> cookies.clear(req, cookies.PasswordReset)
+      |> cookies.set(req, cookies.Auth, token)
+    Error(password_reset.ResetSessionNoLongerValid) ->
+      web.redirect(req, "/reset-password")
+      |> cookies.clear(req, cookies.PasswordReset)
+    Error(password_reset.SetPasswordDatabaseFailure(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Something went wrong."))
+      |> view.set_password_form()
+      |> web.html_response(500)
+    }
+  }
+}
