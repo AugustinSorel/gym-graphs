@@ -1,8 +1,13 @@
 import gleam/http.{Get, Post}
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/web/auth
+import gym_graphs/web/layout
 import gym_graphs/web/middleware
+import gym_graphs/web/password_reset
 import gym_graphs/web/sign_up
+import gym_graphs/web/web
+import lustre/attribute
+import lustre/element/html
 import wisp.{type Request}
 
 pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
@@ -51,9 +56,24 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       auth.sign_in(req, ctx)
     }
 
+    Get, ["reset-password"] -> password_reset.view_start_page()
+
     Post, ["sign-out"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       auth.sign_out(req, auth_session.id, ctx)
+    }
+
+    Get, [] -> {
+      use _ <- middleware.require_auth(req, ctx)
+
+      web.document_response(
+        layout.document([
+          html.button([attribute.attribute("hx-post", "/sign-out")], [
+            html.text("sign-out"),
+          ]),
+        ]),
+        200,
+      )
     }
 
     _, _ -> wisp.not_found()
