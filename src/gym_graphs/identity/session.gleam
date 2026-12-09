@@ -1,5 +1,4 @@
 import gleam/bit_array
-import gleam/bool
 import gleam/crypto
 import gleam/int
 import gleam/result
@@ -59,10 +58,12 @@ pub fn decode_token(raw: String) -> Result(#(Id(a), SessionSecret), Nil) {
 }
 
 pub fn verify(secret_hash: SessionSecretHash, secret: SessionSecret) {
-  let is_secret_valid =
-    crypto.secure_compare(hash_secret(secret).value, secret_hash.value)
+  let candidate_hash = hash_secret(secret).value
 
-  use <- bool.guard(when: !is_secret_valid, return: Error(Nil))
+  let is_secret_valid = crypto.secure_compare(candidate_hash, secret_hash.value)
 
-  Ok(Nil)
+  case is_secret_valid {
+    True -> Ok(Nil)
+    False -> Error(Nil)
+  }
 }
