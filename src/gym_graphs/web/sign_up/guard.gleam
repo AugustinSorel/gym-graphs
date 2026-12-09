@@ -33,7 +33,7 @@ pub fn require_verified(
 
   case verified {
     True -> next(sign_up_session)
-    False -> wisp.redirect("/sign-up/verify-email-address")
+    False -> web.redirect(req, "/sign-up/verify-email-address")
   }
 }
 
