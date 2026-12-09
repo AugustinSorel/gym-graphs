@@ -1,7 +1,7 @@
 import gleam/result
 import gleam/string
 import gym_graphs/ctx
-import gym_graphs/identity/auth
+import gym_graphs/identity/auth.{type AuthSession}
 import gym_graphs/web/cookies
 import gym_graphs/web/web
 import wisp.{type Request, type Response}
@@ -37,13 +37,39 @@ pub fn require_guest(
 
   use token <- web.require_ok(token)
 
-  case auth.verify_token(ctx.db, token) {
+  case auth.verify_token(ctx.db, token) |> result.replace(Nil) {
     Ok(Nil) ->
       web.redirect(req, to: "/exercises")
       |> cookies.set(req, cookies.Auth, token)
     Error(auth.AuthSessionNotFound)
     | Error(auth.MalformedToken)
     | Error(auth.InvalidSecret) -> n()
+    Error(auth.DbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }
+  }
+}
+
+pub fn require_auth(
+  req: Request,
+  ctx: ctx.Ctx,
+  n: fn(AuthSession) -> Response,
+) -> Response {
+  let token =
+    cookies.get(req, cookies.Auth)
+    |> result.map_error(fn(_) {
+      web.redirect(req, "/sign-up") |> cookies.clear(req, cookies.SignUp)
+    })
+
+  use token <- web.require_ok(token)
+
+  case auth.verify_token(ctx.db, token) {
+    Ok(auth_session) -> n(auth_session) |> cookies.set(req, cookies.Auth, token)
+    Error(auth.AuthSessionNotFound)
+    | Error(auth.MalformedToken)
+    | Error(auth.InvalidSecret) ->
+      web.redirect(req, "/sign-up") |> cookies.clear(req, cookies.SignUp)
     Error(auth.DbError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()

@@ -47,6 +47,11 @@ pub fn sign_in(email: Email, password: String, db: pog.Connection) {
   Ok(token)
 }
 
+pub fn sign_out(auth_session_id: Id(AuthSession), db: pog.Connection) {
+  sql.delete_auth_session(db, id.to_int(auth_session_id))
+  |> result.replace(Nil)
+}
+
 pub type VerifyTokenError {
   MalformedToken
   AuthSessionNotFound
@@ -72,19 +77,23 @@ pub fn verify_token(db: pog.Connection, token: String) {
     |> result.replace_error(InvalidSecret),
   )
 
-  sql.refresh_auth_session(
-    db,
-    id.to_int(auth_session.id),
-    session.secret_hash_to_bit_array(auth_session.secret_hash),
-    idle_timeout_seconds,
+  use Nil <- result.try(
+    sql.refresh_auth_session(
+      db,
+      id.to_int(auth_session.id),
+      session.secret_hash_to_bit_array(auth_session.secret_hash),
+      idle_timeout_seconds,
+    )
+    |> result.map(db.extract_row)
+    |> result.map_error(DbError)
+    |> result.try(option.to_result(_, AuthSessionNotFound))
+    |> result.replace(Nil),
   )
-  |> result.map(db.extract_row)
-  |> result.map_error(DbError)
-  |> result.try(option.to_result(_, AuthSessionNotFound))
-  |> result.replace(Nil)
+
+  Ok(auth_session)
 }
 
-type AuthSession {
+pub type AuthSession {
   AuthSession(id: Id(AuthSession), secret_hash: SessionSecretHash)
 }
 

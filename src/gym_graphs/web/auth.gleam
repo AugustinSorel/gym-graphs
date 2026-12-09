@@ -2,7 +2,8 @@ import formal/form
 import gleam/result
 import gleam/string
 import gym_graphs/ctx.{type Ctx}
-import gym_graphs/identity/auth
+import gym_graphs/id.{type Id}
+import gym_graphs/identity/auth.{type AuthSession}
 import gym_graphs/identity/session
 import gym_graphs/web/auth/form as auth_form
 import gym_graphs/web/auth/view
@@ -53,6 +54,18 @@ pub fn sign_in(req: Request, ctx: Ctx) {
       |> form.add_error("root", form.CustomError("Something went wrong."))
       |> view.sign_in_form()
       |> web.html_response(500)
+    }
+  }
+}
+
+pub fn sign_out(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
+  case auth.sign_out(auth_session_id, ctx.db) {
+    Ok(Nil) ->
+      web.redirect(req, "/sign-in")
+      |> cookies.clear(req, cookies.Auth)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
     }
   }
 }

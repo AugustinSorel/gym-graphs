@@ -51,6 +51,11 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       auth.sign_in(req, ctx)
     }
 
+    Post, ["sign-out"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      auth.sign_out(req, auth_session.id, ctx)
+    }
+
     _, _ -> wisp.not_found()
   }
 }
