@@ -12,6 +12,21 @@ pub fn require_unverified(
   ctx: Ctx,
   next: fn(SignUpSession) -> Response,
 ) -> Response {
+  use sign_up_session <- require(req, ctx)
+
+  let verified = option.is_some(sign_up_session.email_address_verified_at)
+
+  case verified {
+    True -> web.redirect(req, "/sign-up/set-password")
+    False -> next(sign_up_session)
+  }
+}
+
+pub fn require(
+  req: Request,
+  ctx: Ctx,
+  next: fn(SignUpSession) -> Response,
+) -> Response {
   let token =
     wisp.get_cookie(req, cookies.sign_up_session().name, wisp.Signed)
     |> result.map_error(fn(_) { restart_sign_up(req) })
@@ -19,14 +34,7 @@ pub fn require_unverified(
   use token <- web.require_ok(token)
 
   case sign_up.verify_token(ctx.db, token) {
-    Ok(sign_up_session) -> {
-      let verified = option.is_some(sign_up_session.email_address_verified_at)
-
-      case verified {
-        True -> web.redirect(req, "/sign-up/set-password")
-        False -> next(sign_up_session)
-      }
-    }
+    Ok(sign_up_session) -> next(sign_up_session)
     Error(sign_up.MalformedToken)
     | Error(sign_up.SignUpSessionNotFound)
     | Error(sign_up.InvalidSecret) -> restart_sign_up(req)

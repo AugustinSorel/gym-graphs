@@ -110,3 +110,28 @@ pub fn verify_email(req: Request, ctx: Ctx) -> Response {
     }
   }
 }
+
+pub fn resend(req: Request, ctx: Ctx) -> Response {
+  use sign_up_session <- guard.require(req, ctx)
+
+  case sign_up.resend(sign_up_session, ctx.mailer) {
+    Ok(Nil) ->
+      sign_up_form.verify_email()
+      |> view.verify_email_form(option.Some(
+        "A new verification code has been sent to your email address.",
+      ))
+      |> web.html_response(200)
+    Error(error) -> {
+      wisp.log_error("sign up: resend verify email: " <> string.inspect(error))
+      sign_up_form.verify_email()
+      |> form.add_error("root", form.CustomError("Something went wrong."))
+      |> view.verify_email_form(option.None)
+      |> web.html_response(500)
+    }
+  }
+}
+
+pub fn cancel(req: Request, ctx: Ctx) -> Response {
+  use sign_up_session <- guard.require(req, ctx)
+  todo
+}

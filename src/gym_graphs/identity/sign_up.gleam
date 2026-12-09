@@ -7,7 +7,7 @@ import gym_graphs/identity/email_verification_code.{type EmailVerificationCode}
 import gym_graphs/identity/mails
 import gym_graphs/identity/session.{type SessionSecretHash}
 import gym_graphs/identity/sql
-import gym_graphs/mail
+import gym_graphs/mail.{type Mailer}
 import pog
 
 pub const lifetime_seconds: Int = 86_400
@@ -19,7 +19,7 @@ pub type StartError {
 }
 
 //FIX: make start not leak email
-pub fn start(db: pog.Connection, mailer: mail.Mailer, email: Email) {
+pub fn start(db: pog.Connection, mailer: Mailer, email: Email) {
   let code = email_verification_code.generate()
   let secret = session.generate_secret()
   let secret_hash =
@@ -72,6 +72,10 @@ pub fn verify_email(
   sql.verify_sign_up_session(db, id.to_int(sign_up_session.id))
   |> result.map_error(VerifyEmailDatabaseFailure)
   |> result.replace(Nil)
+}
+
+pub fn resend(sign_up_session: SignUpSession, mailer: Mailer) {
+  mailer(sign_up_session.email.value, mails.sign_up_code(sign_up_session.code))
 }
 
 pub type VerifyTokenError {
