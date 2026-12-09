@@ -15,7 +15,7 @@ pub fn view_sign_in_page() {
   auth_form.sign_in()
   |> view.sign_in_form()
   |> view.sign_in_page()
-  |> web.html_response(200)
+  |> web.document_response(200)
 }
 
 pub fn sign_in(req: Request, ctx: Ctx) {

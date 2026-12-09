@@ -15,10 +15,16 @@ pub fn redirect(req: request.Request(a), to location: String) -> Response {
   wisp.redirect(to: location)
 }
 
-pub fn html_response(a: element.Element(a), b: Int) -> Response {
-  a
+pub fn html_response(content: element.Element(a), status: Int) -> Response {
+  content
   |> element.to_string()
-  |> wisp.html_response(b)
+  |> wisp.html_response(status)
+}
+
+pub fn document_response(content: element.Element(a), status: Int) -> Response {
+  content
+  |> element.to_document_string()
+  |> wisp.html_response(status)
 }
 
 pub fn require_ok(res: Result(data, wisp.Response), next) {

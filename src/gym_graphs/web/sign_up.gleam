@@ -17,7 +17,7 @@ pub fn view_start_page() -> Response {
   sign_up_form.start()
   |> view.register_form()
   |> view.register_page()
-  |> web.html_response(200)
+  |> web.document_response(200)
 }
 
 pub fn start(req: Request, ctx: Ctx) -> Response {
@@ -70,7 +70,7 @@ pub fn view_verify_email_page(req: Request, ctx: Ctx) -> Response {
   sign_up_form.verify_email()
   |> view.verify_email_form(option.None)
   |> view.verify_email_page()
-  |> web.html_response(200)
+  |> web.document_response(200)
 }
 
 pub fn verify_email(req: Request, ctx: Ctx) -> Response {
@@ -153,7 +153,7 @@ pub fn view_set_password_page(req: Request, ctx: Ctx) -> Response {
   |> form.add_string("email", email.to_string(sign_up_session.email))
   |> view.set_password_form()
   |> view.set_password_page()
-  |> web.html_response(200)
+  |> web.document_response(200)
 }
 
 pub fn set_password(req: Request, ctx: Ctx) -> Response {
