@@ -240,3 +240,29 @@ where id = $1
   |> pog.returning(decoder)
   |> pog.execute(db)
 }
+
+/// Runs the `verify_sign_up_session` query
+/// defined in `./src/gym_graphs/identity/sql/verify_sign_up_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn verify_sign_up_session(
+  db: pog.Connection,
+  id: Int,
+) -> Result(pog.Returned(Nil), pog.QueryError) {
+  let decoder = decode.map(decode.dynamic, fn(_) { Nil })
+
+  "update 
+  sign_up_sessions 
+set 
+  email_address_verified_at = now() 
+where 
+  id = $1 
+  and email_address_verified_at is null;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(id))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}

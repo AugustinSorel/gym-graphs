@@ -65,11 +65,48 @@ pub fn start(req: Request, ctx: Ctx) -> Response {
   }
 }
 
-pub fn view_verify_email_page(req, ctx) -> Response {
+pub fn view_verify_email_page(req: Request, ctx: Ctx) -> Response {
   use _sign_up_session <- guard.require_unverified(req, ctx)
 
   sign_up_form.verify_email()
   |> view.verify_email_form(option.None)
   |> view.verify_email_page()
   |> web.html_response(200)
+}
+
+pub fn verify_email(req: Request, ctx: Ctx) -> Response {
+  use sign_up_session <- guard.require_unverified(req, ctx)
+
+  use formdata <- wisp.require_form(req)
+
+  let raw_form =
+    sign_up_form.verify_email()
+    |> form.add_values(formdata.values)
+
+  use input <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form |> view.verify_email_form(option.None) |> web.html_response(422)
+    }),
+  )
+
+  case sign_up.verify_email(sign_up_session, input.code, ctx.db) {
+    Ok(Nil) -> web.redirect(req, "/sign-up/set-password")
+    Error(sign_up.InvalidCode) ->
+      raw_form
+      |> form.add_error(
+        "root",
+        form.CustomError("The verification code you entered is incorrect."),
+      )
+      |> view.verify_email_form(option.None)
+      |> web.html_response(422)
+    Error(sign_up.VerifyEmailDatabaseFailure(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+
+      raw_form
+      |> form.add_error("root", form.CustomError("Something went wrong."))
+      |> view.verify_email_form(option.None)
+      |> web.html_response(500)
+    }
+  }
 }

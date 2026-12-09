@@ -3,7 +3,7 @@ import gleam/result
 import gleam/time/timestamp
 import gym_graphs/db
 import gym_graphs/id.{type Id}
-import gym_graphs/identity/email_verification_code
+import gym_graphs/identity/email_verification_code.{type EmailVerificationCode}
 import gym_graphs/identity/mails
 import gym_graphs/identity/session.{type SessionSecretHash}
 import gym_graphs/identity/sql
@@ -41,6 +41,7 @@ pub fn start(db: pog.Connection, mailer: mail.Mailer, email: Email) {
         entity.email_address,
         entity.secret_hash,
         entity.email_address_verified_at,
+        entity.email_address_verification_code,
       )
     }),
   )
@@ -51,6 +52,26 @@ pub fn start(db: pog.Connection, mailer: mail.Mailer, email: Email) {
   )
 
   Ok(session.encode_token(sign_up_session.id, secret))
+}
+
+pub type EmailVerificationError {
+  InvalidCode
+  VerifyEmailDatabaseFailure(pog.QueryError)
+}
+
+pub fn verify_email(
+  sign_up_session: SignUpSession,
+  code: EmailVerificationCode,
+  db: pog.Connection,
+) {
+  use Nil <- result.try(
+    email_verification_code.verify(sign_up_session.code, code)
+    |> result.replace_error(InvalidCode),
+  )
+
+  sql.verify_sign_up_session(db, id.to_int(sign_up_session.id))
+  |> result.map_error(VerifyEmailDatabaseFailure)
+  |> result.replace(Nil)
 }
 
 pub type VerifyTokenError {
@@ -76,6 +97,7 @@ pub fn verify_token(db: pog.Connection, token: String) {
         entity.email_address,
         entity.secret_hash,
         entity.email_address_verified_at,
+        entity.email_address_verification_code,
       )
     }),
   )
@@ -102,6 +124,7 @@ pub type SignUpSession {
     email: Email,
     secret_hash: SessionSecretHash,
     email_address_verified_at: option.Option(timestamp.Timestamp),
+    code: EmailVerificationCode,
   )
 }
 
@@ -110,11 +133,13 @@ fn map_sign_up_session(
   email: String,
   secret_hash: BitArray,
   email_address_verified_at: option.Option(timestamp.Timestamp),
+  code: String,
 ) {
   SignUpSession(
     id: id.from_int(id),
     email: Email(email),
     secret_hash: session.bit_array_to_secret_hash(secret_hash),
     email_address_verified_at:,
+    code: email_verification_code.from_string(code),
   )
 }
