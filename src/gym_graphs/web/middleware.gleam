@@ -59,7 +59,7 @@ pub fn require_auth(
   let token =
     cookies.get(req, cookies.Auth)
     |> result.map_error(fn(_) {
-      web.redirect(req, "/sign-up") |> cookies.clear(req, cookies.SignUp)
+      web.redirect(req, "/sign-up") |> cookies.clear(req, cookies.Auth)
     })
 
   use token <- web.require_ok(token)
@@ -69,7 +69,7 @@ pub fn require_auth(
     Error(auth.AuthSessionNotFound)
     | Error(auth.MalformedToken)
     | Error(auth.InvalidSecret) ->
-      web.redirect(req, "/sign-up") |> cookies.clear(req, cookies.SignUp)
+      web.redirect(req, "/sign-up") |> cookies.clear(req, cookies.Auth)
     Error(auth.DbError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
