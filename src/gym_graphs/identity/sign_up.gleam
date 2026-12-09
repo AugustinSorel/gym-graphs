@@ -10,9 +10,8 @@ import gym_graphs/identity/mails
 import gym_graphs/identity/session.{type SessionSecretHash}
 import gym_graphs/identity/sql
 import gym_graphs/mail.{type Mailer}
+import gym_graphs/web/cookies
 import pog
-
-pub const lifetime_seconds: Int = 86_400
 
 pub type StartError {
   EmailAlreadyUsed
@@ -145,7 +144,11 @@ pub fn verify_token(db: pog.Connection, token: String) {
   )
 
   use sign_up_session <- result.try(
-    sql.select_sign_up_session(db, id.to_int(id), lifetime_seconds)
+    sql.select_sign_up_session(
+      db,
+      id.to_int(id),
+      cookies.max_age(cookies.SignUp),
+    )
     |> result.map(db.extract_row)
     |> result.map_error(DbError)
     |> result.try(option.to_result(_, SignUpSessionNotFound))

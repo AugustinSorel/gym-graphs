@@ -7,9 +7,8 @@ import gym_graphs/identity/account
 import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/session.{type SessionSecretHash}
 import gym_graphs/identity/sql
+import gym_graphs/web/cookies
 import pog
-
-pub const idle_timeout_seconds: Int = 604_800
 
 pub type SignInError {
   InvalidCredentials
@@ -82,7 +81,7 @@ pub fn verify_token(db: pog.Connection, token: String) {
       db,
       id.to_int(auth_session.id),
       session.secret_hash_to_bit_array(auth_session.secret_hash),
-      idle_timeout_seconds,
+      cookies.max_age(cookies.Auth),
     )
     |> result.map(db.extract_row)
     |> result.map_error(DbError)
