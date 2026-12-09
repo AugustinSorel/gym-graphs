@@ -42,15 +42,13 @@ pub fn sign_in(req: Request, ctx: Ctx) {
       |> cookies.set(req, cookies.Auth, token)
     }
     Error(auth.InvalidCredentials) ->
-      auth_form.sign_in()
-      |> form.add_values(formdata.values)
+      raw_form
       |> form.add_error("root", form.CustomError("Invalid email or password."))
       |> view.sign_in_form()
       |> web.html_response(401)
     Error(auth.SignInDbError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
-      auth_form.sign_in()
-      |> form.add_values(formdata.values)
+      raw_form
       |> form.add_error("root", form.CustomError("Something went wrong."))
       |> view.sign_in_form()
       |> web.html_response(500)

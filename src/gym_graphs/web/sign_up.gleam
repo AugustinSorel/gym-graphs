@@ -183,8 +183,7 @@ pub fn set_password(req: Request, ctx: Ctx) -> Response {
       |> cookies.set(req, cookies.Auth, token)
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
-      sign_up_form.set_password()
-      |> form.add_values(formdata.values)
+      raw_form
       |> form.add_error("root", form.CustomError("Something went wrong"))
       |> view.set_password_form()
       |> web.html_response(500)
