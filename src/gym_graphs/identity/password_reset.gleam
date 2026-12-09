@@ -4,7 +4,7 @@ import gleam/time/timestamp
 import gym_graphs/db
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/email.{type Email}
-import gym_graphs/identity/email_verification_code
+import gym_graphs/identity/email_verification_code.{type EmailVerificationCode}
 import gym_graphs/identity/mails
 import gym_graphs/identity/session.{type EncodedToken, type SessionSecretHash}
 import gym_graphs/identity/sql
@@ -98,4 +98,31 @@ pub fn verify_token(db: pog.Connection, token: String) {
   )
 
   Ok(reset_session)
+}
+
+pub type VerifyEmailCodeError {
+  InvalidCode
+  VerifyEmailCodeDatabaseFailure(pog.QueryError)
+  SessionNoLongerValid
+}
+
+pub fn verify_email_code(
+  reset_session: PasswordResetSession,
+  code: EmailVerificationCode,
+  db: pog.Connection,
+) -> Result(Nil, VerifyEmailCodeError) {
+  use Nil <- result.try(
+    email_verification_code.verify_hash(reset_session.email_code_hash, code)
+    |> result.replace_error(InvalidCode),
+  )
+
+  sql.verify_password_reset_session(
+    db,
+    id.to_int(reset_session.id),
+    cookies.max_age(cookies.PasswordReset),
+  )
+  |> result.map(db.extract_row)
+  |> result.map_error(VerifyEmailCodeDatabaseFailure)
+  |> result.try(option.to_result(_, SessionNoLongerValid))
+  |> result.replace(Nil)
 }

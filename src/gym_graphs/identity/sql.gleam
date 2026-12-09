@@ -544,6 +544,46 @@ pub fn select_user_by_email(
   |> pog.execute(db)
 }
 
+/// A row you get from running the `verify_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/verify_password_reset_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type VerifyPasswordResetSessionRow {
+  VerifyPasswordResetSessionRow(id: Int)
+}
+
+/// Runs the `verify_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/verify_password_reset_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn verify_password_reset_session(
+  db: pog.Connection,
+  id: Int,
+  arg_2: Int,
+) -> Result(pog.Returned(VerifyPasswordResetSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(VerifyPasswordResetSessionRow(id:))
+  }
+
+  "update password_reset_sessions
+set user_identity_verified_at = now()
+where id = $1
+  and user_identity_verified_at is null
+  and created_at > statement_timestamp() - ($2::integer * interval '1 second')
+returning id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.int(arg_2))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// Runs the `verify_sign_up_session` query
 /// defined in `./src/gym_graphs/identity/sql/verify_sign_up_session.sql`.
 ///

@@ -1,4 +1,6 @@
 import formal/form.{type Form}
+import gleam/list
+import gleam/string
 import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/email_verification_code.{type EmailVerificationCode}
 import gym_graphs/web/auth/fields
@@ -26,6 +28,16 @@ pub fn verify_email_code() -> Form(VerifyEmailCodeForm) {
         |> form.check_not_empty
         |> form.check_string_length_more_than(7)
         |> form.check_string_length_less_than(9)
+        |> form.check(fn(code) {
+          case
+            code
+            |> string.to_graphemes
+            |> list.all(fn(digit) { string.contains("0123456789", digit) })
+          {
+            True -> Ok(code)
+            False -> Error("Enter an 8-digit verification code.")
+          }
+        })
         |> form.map(email_verification_code.from_string),
     )
     form.success(VerifyEmailCodeForm(code:))

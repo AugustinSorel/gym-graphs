@@ -61,3 +61,41 @@ pub fn start(req: Request, ctx: Ctx) -> Response {
     }
   }
 }
+
+pub fn verify_email_code(req: Request, ctx: Ctx) -> Response {
+  use reset_session <- guard.require_unverified(req, ctx)
+  use formdata <- wisp.require_form(req)
+
+  let raw_form =
+    password_reset_form.verify_email_code()
+    |> form.add_values(formdata.values)
+
+  use input <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form |> view.verify_email_code_form() |> web.html_response(422)
+    }),
+  )
+
+  case password_reset.verify_email_code(reset_session, input.code, ctx.db) {
+    Ok(Nil) -> web.redirect(req, "/reset-password/set-new-password")
+    Error(password_reset.InvalidCode) ->
+      raw_form
+      |> form.add_error(
+        "root",
+        form.CustomError("The verification code you entered is incorrect."),
+      )
+      |> view.verify_email_code_form()
+      |> web.html_response(422)
+    Error(password_reset.SessionNoLongerValid) ->
+      web.redirect(req, "/reset-password")
+      |> cookies.clear(req, cookies.PasswordReset)
+    Error(password_reset.VerifyEmailCodeDatabaseFailure(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Something went wrong."))
+      |> view.verify_email_code_form()
+      |> web.html_response(500)
+    }
+  }
+}

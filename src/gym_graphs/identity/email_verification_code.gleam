@@ -3,6 +3,7 @@ import gleam/bit_array
 import gleam/bool
 import gleam/crypto
 import gleam/int
+import gleam/result
 import gleam/string
 
 pub opaque type EmailVerificationCode {
@@ -39,6 +40,16 @@ pub fn to_string(code: EmailVerificationCode) {
 pub fn hash(code: EmailVerificationCode) -> String {
   let assert Ok(hashes) = argus.hasher() |> argus.hash(code.value)
   hashes.encoded_hash
+}
+
+pub fn verify_hash(
+  hash: String,
+  code: EmailVerificationCode,
+) -> Result(Nil, Nil) {
+  case argus.verify(hash, code.value) |> result.unwrap(False) {
+    True -> Ok(Nil)
+    False -> Error(Nil)
+  }
 }
 
 pub fn from_string(code: String) {
