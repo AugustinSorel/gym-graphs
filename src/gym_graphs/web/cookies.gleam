@@ -1,4 +1,7 @@
 import gleam/float
+import gleam/http/response
+import gleam/list
+import gleam/result
 import gleam/time/duration
 import wisp.{type Request, type Response}
 
@@ -54,4 +57,21 @@ pub fn set(res: Response, req: Request, session: Session, value: String) {
 
 pub fn get(req: Request, session: Session) {
   wisp.get_cookie(req, name(session), wisp.Signed)
+}
+
+pub fn renew(
+  res: Response,
+  req: Request,
+  session: Session,
+  value: String,
+) -> Response {
+  let cookie_in_response =
+    response.get_cookies(res)
+    |> list.key_find(name(session))
+    |> result.replace(Nil)
+
+  case cookie_in_response {
+    Ok(Nil) -> res
+    Error(Nil) -> set(res, req, session, value)
+  }
 }

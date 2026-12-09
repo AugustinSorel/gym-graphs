@@ -65,7 +65,8 @@ pub fn require_auth(
   use token <- web.require_ok(token)
 
   case auth.verify_token(ctx.db, token) {
-    Ok(auth_session) -> n(auth_session) |> cookies.set(req, cookies.Auth, token)
+    Ok(auth_session) ->
+      n(auth_session) |> cookies.renew(req, cookies.Auth, token)
     Error(auth.AuthSessionNotFound)
     | Error(auth.MalformedToken)
     | Error(auth.InvalidSecret) ->
