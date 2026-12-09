@@ -3,6 +3,8 @@ import gleam/result
 import gleam/time/timestamp
 import gym_graphs/db
 import gym_graphs/id.{type Id}
+import gym_graphs/identity/account
+import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/email_verification_code.{type EmailVerificationCode}
 import gym_graphs/identity/mails
 import gym_graphs/identity/session.{type SessionSecretHash}
@@ -29,7 +31,7 @@ pub fn start(db: pog.Connection, mailer: Mailer, email: Email) {
     sql.create_sign_up_session(
       db,
       secret_hash,
-      email.value,
+      email |> email.to_string(),
       code |> email_verification_code.to_string,
     )
     |> result.map(db.extract_row)
@@ -47,7 +49,7 @@ pub fn start(db: pog.Connection, mailer: Mailer, email: Email) {
   )
 
   use Nil <- result.try(
-    mailer(email.value, mails.sign_up_code(code))
+    mailer(email.to_string(email), mails.sign_up_code(code))
     |> result.map_error(MailError),
   )
 
@@ -75,12 +77,59 @@ pub fn verify_email(
 }
 
 pub fn resend(sign_up_session: SignUpSession, mailer: Mailer) {
-  mailer(sign_up_session.email.value, mails.sign_up_code(sign_up_session.code))
+  mailer(
+    email.to_string(sign_up_session.email),
+    mails.sign_up_code(sign_up_session.code),
+  )
 }
 
 pub fn cancel(id: Id(SignUpSession), db: pog.Connection) {
   sql.delete_sign_up_session(db, id.to_int(id))
   |> result.replace(Nil)
+}
+
+pub fn set_password(
+  sign_up_session: SignUpSession,
+  password: String,
+  db: pog.Connection,
+) {
+  let name =
+    sign_up_session.email |> account.generate_name |> account.name_to_string
+
+  let password_hash =
+    password |> account.hash_password() |> account.password_hash_to_string
+
+  pog.transaction(db, fn(tx) {
+    use user_id <- result.try({
+      sql.create_user(tx, password_hash, name, id.to_int(sign_up_session.id))
+      |> result.map(db.assert_row)
+      |> result.map(fn(entity) { id.from_int(entity.id) })
+    })
+
+    use Nil <- result.try(
+      sql.delete_sign_up_session(tx, id.to_int(sign_up_session.id))
+      |> result.replace(Nil),
+    )
+
+    //   use Nil <- result.try(
+    //   seed_repo.create(tx, user_id)
+    //   |> result.map_error(SetPasswordDatabaseFailure),
+    // )
+
+    let secret = session.generate_secret()
+    let secret_hash =
+      secret |> session.hash_secret |> session.secret_hash_to_bit_array
+
+    use auth_session_id <- result.try(
+      sql.create_auth_session(tx, id.to_int(user_id), secret_hash)
+      |> result.map(db.assert_row)
+      |> result.map(fn(entity) { id.from_int(entity.id) }),
+    )
+
+    let token = session.encode_token(auth_session_id, secret)
+
+    Ok(token)
+  })
 }
 
 pub type VerifyTokenError {
@@ -119,14 +168,6 @@ pub fn verify_token(db: pog.Connection, token: String) {
   Ok(sign_up_session)
 }
 
-pub opaque type Email {
-  Email(value: String)
-}
-
-pub fn to_email(value: String) {
-  Email(value)
-}
-
 pub type SignUpSession {
   SignUpSession(
     id: Id(SignUpSession),
@@ -146,7 +187,7 @@ fn map_sign_up_session(
 ) {
   SignUpSession(
     id: id.from_int(id),
-    email: Email(email),
+    email: email.from_string(email),
     secret_hash: session.bit_array_to_secret_hash(secret_hash),
     email_address_verified_at:,
     code: email_verification_code.from_string(code),

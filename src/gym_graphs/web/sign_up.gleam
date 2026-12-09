@@ -3,6 +3,7 @@ import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/ctx.{type Ctx}
+import gym_graphs/identity/email
 import gym_graphs/identity/session
 import gym_graphs/identity/sign_up
 import gym_graphs/web/cookies
@@ -149,6 +150,60 @@ pub fn cancel(req: Request, ctx: Ctx) -> Response {
       sign_up_form.verify_email()
       |> form.add_error("root", form.CustomError("Something went wrong."))
       |> view.verify_email_form(option.None)
+      |> web.html_response(500)
+    }
+  }
+}
+
+pub fn view_set_password_page(req: Request, ctx: Ctx) -> Response {
+  use sign_up_session <- guard.require_verified(req, ctx)
+
+  sign_up_form.set_password()
+  |> form.add_string("email", email.to_string(sign_up_session.email))
+  |> view.set_password_form()
+  |> view.set_password_page()
+  |> web.html_response(200)
+}
+
+pub fn set_password(req: Request, ctx: Ctx) -> Response {
+  use sign_up_session <- guard.require_verified(req, ctx)
+
+  use formdata <- wisp.require_form(req)
+
+  let raw_form =
+    sign_up_form.set_password()
+    |> form.add_values(formdata.values)
+
+  use input <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form |> view.set_password_form() |> web.html_response(422)
+    }),
+  )
+
+  case sign_up.set_password(sign_up_session, input.password, ctx.db) {
+    Ok(token) ->
+      web.redirect(req, "/")
+      |> wisp.set_cookie(
+        req,
+        name: cookies.sign_up_session().name,
+        value: "",
+        security: wisp.Signed,
+        max_age: 0,
+      )
+      |> wisp.set_cookie(
+        req,
+        name: cookies.auth_session().name,
+        value: session.encoded_token_to_string(token),
+        security: wisp.Signed,
+        max_age: cookies.auth_session().max_age,
+      )
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      sign_up_form.set_password()
+      |> form.add_values(formdata.values)
+      |> form.add_error("root", form.CustomError("Something went wrong"))
+      |> view.set_password_form()
       |> web.html_response(500)
     }
   }

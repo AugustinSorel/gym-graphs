@@ -1,7 +1,7 @@
 import formal/form.{type Form}
 import gleam/string
+import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/email_verification_code.{type EmailVerificationCode}
-import gym_graphs/identity/sign_up.{type Email}
 
 pub type StartForm {
   StartForm(email: Email)
@@ -25,12 +25,23 @@ pub fn verify_email() -> Form(VerifyEmailForm) {
   })
 }
 
+pub type SetPasswordForm {
+  SetPasswordForm(password: String)
+}
+
+pub fn set_password() -> Form(SetPasswordForm) {
+  form.new({
+    use password <- form.field("password", { password_field() })
+    form.success(SetPasswordForm(password:))
+  })
+}
+
 fn email_field() {
   form.parse_email
   |> form.map(string.trim)
   |> form.check_not_empty
   |> form.check_string_length_less_than(255)
-  |> form.map(sign_up.to_email)
+  |> form.map(email.from_string)
 }
 
 fn code_field() {
@@ -39,4 +50,11 @@ fn code_field() {
   |> form.check_string_length_more_than(7)
   |> form.check_string_length_less_than(9)
   |> form.map(email_verification_code.from_string)
+}
+
+pub fn password_field() {
+  form.parse_string
+  |> form.check_not_empty
+  |> form.check_string_length_more_than(7)
+  |> form.check_string_length_less_than(72)
 }

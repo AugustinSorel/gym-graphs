@@ -22,6 +22,21 @@ pub fn require_unverified(
   }
 }
 
+pub fn require_verified(
+  req: Request,
+  ctx: Ctx,
+  next: fn(SignUpSession) -> Response,
+) -> Response {
+  use sign_up_session <- require(req, ctx)
+
+  let verified = option.is_some(sign_up_session.email_address_verified_at)
+
+  case verified {
+    True -> next(sign_up_session)
+    False -> wisp.redirect("/sign-up/verify-email-address")
+  }
+}
+
 pub fn require(
   req: Request,
   ctx: Ctx,
@@ -47,11 +62,5 @@ pub fn require(
 
 fn restart_sign_up(req: Request) -> Response {
   web.redirect(req, to: "/sign-up")
-  |> wisp.set_cookie(
-    req,
-    name: cookies.sign_up_session().name,
-    value: "",
-    security: wisp.Signed,
-    max_age: 0,
-  )
+  |> wisp.set_cookie(req, cookies.sign_up_session().name, "", wisp.Signed, 0)
 }

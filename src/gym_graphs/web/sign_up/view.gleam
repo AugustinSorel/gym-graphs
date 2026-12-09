@@ -5,7 +5,9 @@ import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/web/layout
-import gym_graphs/web/sign_up/form.{type StartForm, type VerifyEmailForm} as _
+import gym_graphs/web/sign_up/form.{
+  type SetPasswordForm, type StartForm, type VerifyEmailForm,
+} as _
 import gym_graphs/web/ui
 import lustre/attribute
 import lustre/element.{type Element}
@@ -280,82 +282,83 @@ pub fn verify_email_form(
     ],
   )
 }
-// pub fn set_password_form(form: Form(SetPasswordSchema)) -> Element(a) {
-//   let email_address = form.field_value(form, "email")
-//   let password_err = list.first(form.field_error_messages(form, "password"))
-//   let root_err = list.first(form.field_error_messages(form, "root"))
 
-//   html.form(
-//     [
-//       attribute.attribute("hx-post", "/sign-up/set-password"),
-//       attribute.attribute("hx-disable", "find button[type='submit']"),
-//       attribute.attribute("hx-indicator", "find button[type='submit']"),
-//       attribute.class("flex flex-col py-10 px-5 lg:px-10 gap-10"),
-//       attribute.attribute("hx-swap", "outerHTML"),
-//     ],
-//     [
-//       html.input([
-//         attribute.type_("hidden"),
-//         attribute.name("email"),
-//         attribute.attribute("autocomplete", "email"),
-//         attribute.value(email_address),
-//       ]),
-//       html.label(
-//         [
-//           attribute.class("grid gap-1 has-[>[aria-invalid=true]]:text-error"),
-//         ],
-//         [
-//           html.text("password:"),
-//           ui.input([
-//             attribute.id("password_input"),
-//             attribute.type_("password"),
-//             attribute.name("password"),
-//             attribute.placeholder("********"),
-//             attribute.value(form.field_value(form, "password")),
-//             attribute.aria_invalid(
-//               string.lowercase(bool.to_string(result.is_ok(password_err))),
-//             ),
-//           ]),
-//           case password_err {
-//             Ok(msg) ->
-//               html.p(
-//                 [
-//                   attribute.role("alert"),
-//                   attribute.class("text-error text-sm"),
-//                 ],
-//                 [html.text(msg)],
-//               )
-//             Error(_) -> element.none()
-//           },
-//         ],
-//       ),
+pub fn set_password_form(form: Form(SetPasswordForm)) -> Element(a) {
+  let email_address = form.field_value(form, "email")
+  let password_err = list.first(form.field_error_messages(form, "password"))
+  let root_err = list.first(form.field_error_messages(form, "root"))
 
-//       case root_err {
-//         Ok(msg) ->
-//           ui.alert(ui.AlertError, [], [
-//             ui.alert_title(element.text("something went wrong")),
-//             ui.alert_description([], element.text(msg)),
-//           ])
-//         Error(_) -> element.none()
-//       },
+  html.form(
+    [
+      attribute.attribute("hx-post", "/sign-up/set-password"),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.class("flex flex-col py-10 px-5 lg:px-10 gap-10"),
+      attribute.attribute("hx-swap", "outerHTML"),
+    ],
+    [
+      html.input([
+        attribute.type_("hidden"),
+        attribute.name("email"),
+        attribute.attribute("autocomplete", "email"),
+        attribute.value(email_address),
+      ]),
+      html.label(
+        [
+          attribute.class("grid gap-1 has-[>[aria-invalid=true]]:text-error"),
+        ],
+        [
+          html.text("password:"),
+          ui.input([
+            attribute.id("password_input"),
+            attribute.type_("password"),
+            attribute.name("password"),
+            attribute.placeholder("********"),
+            attribute.value(form.field_value(form, "password")),
+            attribute.aria_invalid(
+              string.lowercase(bool.to_string(result.is_ok(password_err))),
+            ),
+          ]),
+          case password_err {
+            Ok(msg) ->
+              html.p(
+                [
+                  attribute.role("alert"),
+                  attribute.class("text-error text-sm"),
+                ],
+                [html.text(msg)],
+              )
+            Error(_) -> element.none()
+          },
+        ],
+      ),
 
-//       ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
-//         html.text("set password"),
-//         ui.spinner(),
-//       ]),
+      case root_err {
+        Ok(msg) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(element.text("something went wrong")),
+            ui.alert_description([], element.text(msg)),
+          ])
+        Error(_) -> element.none()
+      },
 
-//       ui.button(
-//         ui.ButtonLink,
-//         [
-//           attribute.type_("button"),
-//           attribute.attribute("hx-post", "/sign-up/verify-email-address/cancel"),
-//           attribute.attribute("hx-disable", "this"),
-//           attribute.attribute("hx-target", "closest form"),
-//           attribute.attribute("hx-swap", "outerHTML"),
-//           attribute.class("ml-auto"),
-//         ],
-//         [html.text("cancel"), ui.spinner()],
-//       ),
-//     ],
-//   )
-// }
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text("set password"),
+        ui.spinner(),
+      ]),
+
+      ui.button(
+        ui.ButtonLink,
+        [
+          attribute.type_("button"),
+          attribute.attribute("hx-post", "/sign-up/verify-email-address/cancel"),
+          attribute.attribute("hx-disable", "this"),
+          attribute.attribute("hx-target", "closest form"),
+          attribute.attribute("hx-swap", "outerHTML"),
+          attribute.class("ml-auto"),
+        ],
+        [html.text("cancel"), ui.spinner()],
+      ),
+    ],
+  )
+}

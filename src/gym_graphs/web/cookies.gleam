@@ -3,6 +3,8 @@ import gleam/time/duration
 import gym_graphs/identity/auth
 import gym_graphs/identity/sign_up
 
+// import wisp.{type Request, type Response}
+
 pub type Cookie {
   Cookie(name: String, max_age: Int)
 }
@@ -35,3 +37,45 @@ pub fn account_deletion() {
     max_age: duration.hours(1) |> duration.to_seconds() |> float.round(),
   )
 }
+// pub type Idk {
+//   SignUpSession
+//   AuthSession
+// }
+
+// pub fn well(idk: Idk) {
+//   case idk {
+//     SignUpSession -> "sign_up_session_token"
+//     AuthSession -> "auth_session_token"
+//   }
+// }
+
+// pub fn great(idk: Idk) {
+//   case idk {
+//     SignUpSession ->
+//       duration.hours(24) |> duration.to_seconds() |> float.round()
+//     AuthSession ->
+//       duration.hours(24 * 7) |> duration.to_seconds() |> float.round()
+//   }
+// }
+
+// pub fn clear(res: Response, req: Request, idk: Idk) {
+//   wisp.set_cookie(
+//     res,
+//     req,
+//     name: well(idk),
+//     value: "",
+//     security: wisp.Signed,
+//     max_age: 0,
+//   )
+// }
+
+// pub fn set(res: Response, req: Request, idk: Idk, value: String) {
+//   wisp.set_cookie(
+//     res,
+//     req,
+//     name: well(idk),
+//     value:,
+//     security: wisp.Signed,
+//     max_age: great(idk),
+//   )
+// }

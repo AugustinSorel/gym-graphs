@@ -24,16 +24,23 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use <- middleware.require_guest(req, ctx)
       sign_up.verify_email(req, ctx)
     }
-
     Post, ["sign-up", "verify-email-address", "resend"] -> {
       use <- middleware.require_guest(req, ctx)
       sign_up.resend(req, ctx)
     }
-
     Post, ["sign-up", "verify-email-address", "cancel"] -> {
       use <- middleware.require_guest(req, ctx)
       sign_up.cancel(req, ctx)
     }
+    Get, ["sign-up", "set-password"] -> {
+      use <- middleware.require_guest(req, ctx)
+      sign_up.view_set_password_page(req, ctx)
+    }
+    Post, ["sign-up", "set-password"] -> {
+      use <- middleware.require_guest(req, ctx)
+      sign_up.set_password(req, ctx)
+    }
+
     _, _ -> wisp.not_found()
   }
 }
