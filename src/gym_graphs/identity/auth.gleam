@@ -1,12 +1,51 @@
+import gleam/bool
 import gleam/option
 import gleam/result
 import gym_graphs/db
 import gym_graphs/id.{type Id}
+import gym_graphs/identity/account
+import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/session.{type SessionSecretHash}
 import gym_graphs/identity/sql
 import pog
 
 pub const idle_timeout_seconds: Int = 604_800
+
+pub type SignInError {
+  InvalidCredentials
+  SignInDbError(pog.QueryError)
+}
+
+pub fn sign_in(email: Email, password: String, db: pog.Connection) {
+  use user <- result.try(
+    sql.select_user_by_email(db, email.to_string(email))
+    |> result.map_error(SignInDbError)
+    |> result.map(db.extract_row)
+    |> result.try(option.to_result(_, InvalidCredentials))
+    |> result.map(fn(entity) {
+      account.map_user(entity.id, entity.name, entity.password_hash)
+    }),
+  )
+
+  let password_valid = account.verify_password(user.password_hash, password)
+
+  use <- bool.guard(when: !password_valid, return: Error(InvalidCredentials))
+
+  let secret = session.generate_secret()
+  let secret_hash =
+    secret |> session.hash_secret |> session.secret_hash_to_bit_array
+
+  use auth_session_id <- result.try(
+    sql.create_auth_session(db, id.to_int(user.id), secret_hash)
+    |> result.map_error(SignInDbError)
+    |> result.map(db.assert_row)
+    |> result.map(fn(entity) { id.from_int(entity.id) }),
+  )
+
+  let token = session.encode_token(auth_session_id, secret)
+
+  Ok(token)
+}
 
 pub type VerifyTokenError {
   MalformedToken

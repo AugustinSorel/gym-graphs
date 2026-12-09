@@ -1,5 +1,6 @@
 import gleam/http.{Get, Post}
 import gym_graphs/ctx.{type Ctx}
+import gym_graphs/web/auth
 import gym_graphs/web/middleware
 import gym_graphs/web/sign_up
 import wisp.{type Request}
@@ -39,6 +40,15 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     Post, ["sign-up", "set-password"] -> {
       use <- middleware.require_guest(req, ctx)
       sign_up.set_password(req, ctx)
+    }
+
+    Get, ["sign-in"] -> {
+      use <- middleware.require_guest(req, ctx)
+      auth.view_sign_in_page()
+    }
+    Post, ["sign-in"] -> {
+      use <- middleware.require_guest(req, ctx)
+      auth.sign_in(req, ctx)
     }
 
     _, _ -> wisp.not_found()

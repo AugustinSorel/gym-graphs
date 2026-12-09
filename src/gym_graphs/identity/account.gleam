@@ -2,6 +2,7 @@ import argus
 import gleam/list
 import gleam/result
 import gleam/string
+import gym_graphs/id
 import gym_graphs/identity/email.{type Email}
 
 pub opaque type Name {
@@ -33,4 +34,20 @@ pub fn hash_password(password: String) {
 
 pub fn password_hash_to_string(hash: PasswordHash) {
   hash.value
+}
+
+pub fn verify_password(left: PasswordHash, right: String) {
+  left.value |> argus.verify(right) |> result.unwrap(False)
+}
+
+pub type User {
+  User(id: id.Id(User), name: Name, password_hash: PasswordHash)
+}
+
+pub fn map_user(id: Int, name: String, password_hash: String) {
+  User(
+    id: id.from_int(id),
+    name: Name(name),
+    password_hash: PasswordHash(password_hash),
+  )
 }
