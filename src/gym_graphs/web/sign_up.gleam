@@ -138,10 +138,22 @@ pub fn cancel(req: Request, ctx: Ctx) -> Response {
       web.redirect(req, "/sign-up") |> cookies.clear(req, cookies.SignUp)
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
-      sign_up_form.verify_email()
-      |> form.add_error("root", form.CustomError("Something went wrong."))
-      |> view.verify_email_form(option.None)
-      |> web.html_response(500)
+
+      let is_verified =
+        option.is_some(sign_up_session.email_address_verified_at)
+
+      let form = case is_verified {
+        True ->
+          sign_up_form.set_password()
+          |> form.add_error("root", form.CustomError("Something went wrong."))
+          |> view.set_password_form()
+        False ->
+          sign_up_form.verify_email()
+          |> form.add_error("root", form.CustomError("Something went wrong."))
+          |> view.verify_email_form(option.None)
+      }
+
+      form |> web.html_response(500)
     }
   }
 }
