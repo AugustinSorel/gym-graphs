@@ -136,7 +136,6 @@ pub fn sign_in_form(form: Form(SignInForm)) -> Element(a) {
             attribute.placeholder("********"),
             attribute.name("password"),
             attribute.autocomplete("current-password"),
-            attribute.value(form.field_value(form, "password")),
             attribute.aria_invalid(
               string.lowercase(bool.to_string(result.is_ok(password_err))),
             ),

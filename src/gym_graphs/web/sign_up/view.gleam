@@ -314,7 +314,7 @@ pub fn set_password_form(form: Form(SetPasswordForm)) -> Element(a) {
             attribute.type_("password"),
             attribute.name("password"),
             attribute.placeholder("********"),
-            attribute.value(form.field_value(form, "password")),
+            attribute.autocomplete("new-password"),
             attribute.aria_invalid(
               string.lowercase(bool.to_string(result.is_ok(password_err))),
             ),
