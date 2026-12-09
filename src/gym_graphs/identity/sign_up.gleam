@@ -78,6 +78,11 @@ pub fn resend(sign_up_session: SignUpSession, mailer: Mailer) {
   mailer(sign_up_session.email.value, mails.sign_up_code(sign_up_session.code))
 }
 
+pub fn cancel(id: Id(SignUpSession), db: pog.Connection) {
+  sql.delete_sign_up_session(db, id.to_int(id))
+  |> result.replace(Nil)
+}
+
 pub type VerifyTokenError {
   MalformedToken
   DbError(pog.QueryError)

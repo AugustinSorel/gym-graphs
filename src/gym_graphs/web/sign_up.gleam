@@ -133,5 +133,23 @@ pub fn resend(req: Request, ctx: Ctx) -> Response {
 
 pub fn cancel(req: Request, ctx: Ctx) -> Response {
   use sign_up_session <- guard.require(req, ctx)
-  todo
+
+  case sign_up.cancel(sign_up_session.id, ctx.db) {
+    Ok(Nil) ->
+      web.redirect(req, "/sign-up")
+      |> wisp.set_cookie(
+        req,
+        name: cookies.sign_up_session().name,
+        value: "",
+        security: wisp.Signed,
+        max_age: 0,
+      )
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      sign_up_form.verify_email()
+      |> form.add_error("root", form.CustomError("Something went wrong."))
+      |> view.verify_email_form(option.None)
+      |> web.html_response(500)
+    }
+  }
 }
