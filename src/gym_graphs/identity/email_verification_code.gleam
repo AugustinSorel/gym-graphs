@@ -1,3 +1,4 @@
+import argus
 import gleam/bit_array
 import gleam/bool
 import gleam/crypto
@@ -33,6 +34,11 @@ pub fn verify(left: EmailVerificationCode, right: EmailVerificationCode) {
 
 pub fn to_string(code: EmailVerificationCode) {
   code.value
+}
+
+pub fn hash(code: EmailVerificationCode) -> String {
+  let assert Ok(hashes) = argus.hasher() |> argus.hash(code.value)
+  hashes.encoded_hash
 }
 
 pub fn from_string(code: String) {

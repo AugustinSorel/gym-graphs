@@ -5,6 +5,18 @@ import lustre/element
 import lustre/element/html
 
 pub fn sign_up_code(code: EmailVerificationCode) -> mail.Content {
+  code_mail(code, "Your Verification Code", "Your verification code")
+}
+
+pub fn password_reset_code(code: EmailVerificationCode) -> mail.Content {
+  code_mail(code, "Reset Your Password", "Your password reset code")
+}
+
+fn code_mail(
+  code: EmailVerificationCode,
+  heading: String,
+  subject: String,
+) -> mail.Content {
   let code = email_verification_code.to_string(code)
 
   let document =
@@ -42,7 +54,7 @@ pub fn sign_up_code(code: EmailVerificationCode) -> mail.Content {
                     "font-size: 48px; color: #000; font-weight: normal; margin: 0 0 16px;",
                   ),
                 ],
-                [element.text("Your Verification Code")],
+                [element.text(heading)],
               ),
               html.strong(
                 [
@@ -80,8 +92,9 @@ pub fn sign_up_code(code: EmailVerificationCode) -> mail.Content {
     ])
 
   mail.Content(
-    subject: "Your verification code",
-    text: "Your verification code is "
+    subject:,
+    text: subject
+      <> " is "
       <> code
       <> ".\n\n"
       <> "If you did not request this code, you can safely ignore this email.\n"

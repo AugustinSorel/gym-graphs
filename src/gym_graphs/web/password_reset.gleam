@@ -1,10 +1,53 @@
+import formal/form
+import gleam/result
+import gleam/string
+import gym_graphs/ctx.{type Ctx}
+import gym_graphs/identity/password_reset
+import gym_graphs/identity/session
+import gym_graphs/web/cookies
 import gym_graphs/web/password_reset/form as password_reset_form
 import gym_graphs/web/password_reset/view
 import gym_graphs/web/web
+import wisp.{type Request, type Response}
 
 pub fn view_start_page() {
   password_reset_form.start()
   |> view.start_form()
   |> view.start_page()
   |> web.document_response(200)
+}
+
+pub fn start(req: Request, ctx: Ctx) -> Response {
+  use formdata <- wisp.require_form(req)
+
+  let raw_form = password_reset_form.start() |> form.add_values(formdata.values)
+
+  use input <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form |> view.start_form() |> web.html_response(422)
+    }),
+  )
+
+  let password_reset_token =
+    password_reset.start(ctx.db, ctx.mailer, input.email)
+    |> result.map(session.encoded_token_to_string)
+
+  case password_reset_token {
+    Ok(token) ->
+      web.redirect(req, "/reset-password/verify-email-code")
+      |> cookies.set(req, cookies.PasswordReset, token)
+    Error(password_reset.UserNotFound) ->
+      raw_form
+      |> form.add_error("root", form.CustomError("Account not found"))
+      |> view.start_form()
+      |> web.html_response(404)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Something went wrong."))
+      |> view.start_form()
+      |> web.html_response(500)
+    }
+  }
 }

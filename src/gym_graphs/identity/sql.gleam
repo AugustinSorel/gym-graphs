@@ -63,6 +63,47 @@ pub fn create_auth_session(
   |> pog.execute(db)
 }
 
+/// A row you get from running the `create_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/create_password_reset_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type CreatePasswordResetSessionRow {
+  CreatePasswordResetSessionRow(id: Int)
+}
+
+/// Runs the `create_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/create_password_reset_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn create_password_reset_session(
+  db: pog.Connection,
+  email_address: String,
+  arg_2: BitArray,
+  arg_3: String,
+) -> Result(pog.Returned(CreatePasswordResetSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(CreatePasswordResetSessionRow(id:))
+  }
+
+  "insert into password_reset_sessions (user_id, secret_hash, email_code_hash)
+select id, $2, $3
+from users
+where email_address = $1
+returning id;
+"
+  |> pog.query
+  |> pog.parameter(pog.text(email_address))
+  |> pog.parameter(pog.bytea(arg_2))
+  |> pog.parameter(pog.text(arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `create_sign_up_session` query
 /// defined in `./src/gym_graphs/identity/sql/create_sign_up_session.sql`.
 ///
