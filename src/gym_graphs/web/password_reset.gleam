@@ -6,6 +6,7 @@ import gym_graphs/identity/password_reset
 import gym_graphs/identity/session
 import gym_graphs/web/cookies
 import gym_graphs/web/password_reset/form as password_reset_form
+import gym_graphs/web/password_reset/guard
 import gym_graphs/web/password_reset/view
 import gym_graphs/web/web
 import wisp.{type Request, type Response}
@@ -14,6 +15,15 @@ pub fn view_start_page() {
   password_reset_form.start()
   |> view.start_form()
   |> view.start_page()
+  |> web.document_response(200)
+}
+
+pub fn view_verify_email_code_page(req: Request, ctx: Ctx) -> Response {
+  use _reset_session <- guard.require_unverified(req, ctx)
+
+  password_reset_form.verify_email_code()
+  |> view.verify_email_code_form()
+  |> view.verify_email_code_page()
   |> web.document_response(200)
 }
 

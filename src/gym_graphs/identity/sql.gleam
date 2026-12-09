@@ -359,6 +359,68 @@ pub fn select_auth_session(
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_password_reset_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectPasswordResetSessionRow {
+  SelectPasswordResetSessionRow(
+    id: Int,
+    user_id: Int,
+    secret_hash: BitArray,
+    email_code_hash: String,
+    user_identity_verified_at: Option(Timestamp),
+    created_at: Timestamp,
+    updated_at: Timestamp,
+  )
+}
+
+/// Runs the `select_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_password_reset_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_password_reset_session(
+  db: pog.Connection,
+  id: Int,
+  arg_2: Int,
+) -> Result(pog.Returned(SelectPasswordResetSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    use user_id <- decode.field(1, decode.int)
+    use secret_hash <- decode.field(2, decode.bit_array)
+    use email_code_hash <- decode.field(3, decode.string)
+    use user_identity_verified_at <- decode.field(
+      4,
+      decode.optional(pog.timestamp_decoder()),
+    )
+    use created_at <- decode.field(5, pog.timestamp_decoder())
+    use updated_at <- decode.field(6, pog.timestamp_decoder())
+    decode.success(SelectPasswordResetSessionRow(
+      id:,
+      user_id:,
+      secret_hash:,
+      email_code_hash:,
+      user_identity_verified_at:,
+      created_at:,
+      updated_at:,
+    ))
+  }
+
+  "select * from password_reset_sessions
+where id = $1
+  and created_at > statement_timestamp() - ($2::integer * interval '1 second');
+"
+  |> pog.query
+  |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.int(arg_2))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_sign_up_session` query
 /// defined in `./src/gym_graphs/identity/sql/select_sign_up_session.sql`.
 ///

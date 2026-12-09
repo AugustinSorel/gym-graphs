@@ -4,13 +4,42 @@ import gleam/list
 import gleam/result
 import gleam/string
 import gym_graphs/web/layout
-import gym_graphs/web/password_reset/form.{type StartForm} as _
+import gym_graphs/web/password_reset/form.{
+  type StartForm, type VerifyEmailCodeForm,
+} as _
 import gym_graphs/web/ui
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
 
 pub fn start_page(children: Element(a)) -> Element(a) {
+  password_reset_layout(EnterEmail, "Forgot your password?", children)
+}
+
+pub fn verify_email_code_page(children: Element(a)) -> Element(a) {
+  password_reset_layout(VerifyEmailCode, "Check your inbox", children)
+}
+
+type CurrentStep {
+  EnterEmail
+  VerifyEmailCode
+}
+
+fn password_reset_layout(
+  current_step: CurrentStep,
+  heading: String,
+  children: Element(a),
+) -> Element(a) {
+  let #(number, title, upcoming_steps) = case current_step {
+    EnterEmail -> #("01", "enter your email", [
+      #("02", "verify your email"),
+      #("03", "set new password"),
+    ])
+    VerifyEmailCode -> #("02", "verify your email", [
+      #("03", "set new password"),
+    ])
+  }
+
   layout.document([
     html.main([attribute.class("grid lg:grid-cols-[1fr_auto_1fr] min-h-dvh")], [
       html.section(
@@ -29,10 +58,10 @@ pub fn start_page(children: Element(a)) -> Element(a) {
             html.h2([attribute.class("row-start-2 flex flex-col")], [
               html.span(
                 [attribute.class("text-[15rem] font-bold leading-[0.85]")],
-                [html.text("01")],
+                [html.text(number)],
               ),
               html.span([attribute.class("text-3xl font-bold uppercase")], [
-                html.text("enter your email"),
+                html.text(title),
               ]),
             ]),
             html.ol(
@@ -41,20 +70,17 @@ pub fn start_page(children: Element(a)) -> Element(a) {
                   "row-start-3 flex flex-col justify-end text-outline gap-1",
                 ),
               ],
-              list.map(
-                [#("02", "verify your email"), #("03", "set new password")],
-                fn(step) {
-                  let #(number, title) = step
-                  html.li(
-                    [
-                      attribute.class(
-                        "flex items-center whitespace-pre before:bg-current before:left:0 before:w-8 before:mr-3 before:h-px before:inline-block uppercase text-sm",
-                      ),
-                    ],
-                    [html.text(number <> "\t" <> title)],
-                  )
-                },
-              ),
+              list.map(upcoming_steps, fn(step) {
+                let #(number, title) = step
+                html.li(
+                  [
+                    attribute.class(
+                      "flex items-center whitespace-pre before:bg-current before:left:0 before:w-8 before:mr-3 before:h-px before:inline-block uppercase text-sm",
+                    ),
+                  ],
+                  [html.text(number <> "\t" <> title)],
+                )
+              }),
             ),
           ]),
         ],
@@ -62,7 +88,7 @@ pub fn start_page(children: Element(a)) -> Element(a) {
       html.hr([attribute.class("bg-current w-1 h-full hidden lg:block")]),
       html.section([attribute.class("max-w-xl w-full m-auto space-y-15 p-4")], [
         html.h1([attribute.class("text-xl lg:text-5xl text-center")], [
-          html.text("Forgot your password?"),
+          html.text(heading),
         ]),
         children,
       ]),
@@ -126,6 +152,80 @@ pub fn start_form(form: Form(StartForm)) -> Element(a) {
       html.p([attribute.class("text-right text-sm")], [
         element.text("remembered your password? "),
         ui.link([attribute.href("/sign-in")], [element.text("sign in")]),
+      ]),
+    ],
+  )
+}
+
+pub fn verify_email_code_form(form: Form(VerifyEmailCodeForm)) -> Element(a) {
+  let code_err = list.first(form.field_error_messages(form, "code"))
+  let root_err = list.first(form.field_error_messages(form, "root"))
+
+  html.form(
+    [
+      attribute.attribute("hx-post", "/reset-password/verify-email-code"),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.class("flex flex-col py-10 px-5 lg:px-10 gap-10"),
+    ],
+    [
+      html.label(
+        [attribute.class("grid gap-1 has-[>[aria-invalid=true]]:text-error")],
+        [
+          html.text("verification code:"),
+          ui.input([
+            attribute.id("code_input"),
+            attribute.type_("text"),
+            attribute.attribute("inputmode", "numeric"),
+            attribute.autocomplete("one-time-code"),
+            attribute.placeholder("12345678"),
+            attribute.name("code"),
+            attribute.value(form.field_value(form, "code")),
+            attribute.aria_invalid(
+              string.lowercase(bool.to_string(result.is_ok(code_err))),
+            ),
+          ]),
+          case code_err {
+            Ok(msg) ->
+              html.p(
+                [
+                  attribute.role("alert"),
+                  attribute.class("text-error text-sm"),
+                ],
+                [html.text(msg)],
+              )
+            Error(_) -> element.none()
+          },
+        ],
+      ),
+      case root_err {
+        Ok(msg) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(element.text("something went wrong")),
+            ui.alert_description([], element.text(msg)),
+          ])
+        Error(_) -> element.none()
+      },
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text("verify"),
+        ui.spinner(),
+      ]),
+      html.div([attribute.class("flex justify-end")], [
+        ui.button(
+          ui.ButtonLink,
+          [
+            attribute.type_("button"),
+            attribute.attribute(
+              "hx-post",
+              "/reset-password/verify-email-code/cancel",
+            ),
+            attribute.attribute("hx-disable", "this"),
+            attribute.attribute("hx-target", "closest form"),
+            attribute.attribute("hx-swap", "outerHTML"),
+          ],
+          [html.text("cancel"), ui.spinner()],
+        ),
       ]),
     ],
   )
