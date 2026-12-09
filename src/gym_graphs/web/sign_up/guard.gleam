@@ -19,11 +19,13 @@ pub fn require_unverified(
   use token <- web.require_ok(token)
 
   case sign_up.verify_token(ctx.db, token) {
-    Ok(sign_up.SignUpSession(email_address_verified_at: option.Some(_), ..)) -> {
-      web.redirect(req, "/sign-up/set-password")
-    }
     Ok(sign_up_session) -> {
-      next(sign_up_session)
+      let verified = option.is_some(sign_up_session.email_address_verified_at)
+
+      case verified {
+        True -> web.redirect(req, "/sign-up/set-password")
+        False -> next(sign_up_session)
+      }
     }
     Error(sign_up.MalformedToken)
     | Error(sign_up.SignUpSessionNotFound)
