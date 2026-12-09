@@ -47,3 +47,16 @@ pub fn require(
     }
   }
 }
+
+pub fn require_verified(
+  req: Request,
+  ctx: Ctx,
+  next: fn(PasswordResetSession) -> Response,
+) -> Response {
+  use reset_session <- require(req, ctx)
+
+  case option.is_some(reset_session.user_identity_verified_at) {
+    True -> next(reset_session)
+    False -> web.redirect(req, "/reset-password/verify-email-code")
+  }
+}

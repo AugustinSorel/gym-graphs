@@ -5,7 +5,7 @@ import gleam/result
 import gleam/string
 import gym_graphs/web/layout
 import gym_graphs/web/password_reset/form.{
-  type StartForm, type VerifyEmailCodeForm,
+  type SetPasswordForm, type StartForm, type VerifyEmailCodeForm,
 } as _
 import gym_graphs/web/ui
 import lustre/attribute
@@ -20,9 +20,14 @@ pub fn verify_email_code_page(children: Element(a)) -> Element(a) {
   password_reset_layout(VerifyEmailCode, "Check your inbox", children)
 }
 
+pub fn set_password_page(children: Element(a)) -> Element(a) {
+  password_reset_layout(SetPassword, "Set a new password", children)
+}
+
 type CurrentStep {
   EnterEmail
   VerifyEmailCode
+  SetPassword
 }
 
 fn password_reset_layout(
@@ -38,6 +43,7 @@ fn password_reset_layout(
     VerifyEmailCode -> #("02", "verify your email", [
       #("03", "set new password"),
     ])
+    SetPassword -> #("03", "set new password", [])
   }
 
   layout.document([
@@ -227,6 +233,83 @@ pub fn verify_email_code_form(form: Form(VerifyEmailCodeForm)) -> Element(a) {
           [html.text("cancel"), ui.spinner()],
         ),
       ]),
+    ],
+  )
+}
+
+pub fn set_password_form(form: Form(SetPasswordForm)) -> Element(a) {
+  let password_err = list.first(form.field_error_messages(form, "password"))
+  let root_err = list.first(form.field_error_messages(form, "root"))
+
+  html.form(
+    [
+      attribute.attribute("hx-post", "/reset-password/set-new-password"),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.class("flex flex-col py-10 px-5 lg:px-10 gap-10"),
+    ],
+    [
+      html.input([
+        attribute.type_("hidden"),
+        attribute.name("email"),
+        attribute.autocomplete("email"),
+        attribute.value(form.field_value(form, "email")),
+      ]),
+      html.label(
+        [attribute.class("grid gap-1 has-[>[aria-invalid=true]]:text-error")],
+        [
+          html.text("new password:"),
+          ui.input([
+            attribute.id("password_input"),
+            attribute.type_("password"),
+            attribute.name("password"),
+            attribute.placeholder("********"),
+            attribute.autocomplete("new-password"),
+            attribute.aria_invalid(
+              string.lowercase(bool.to_string(result.is_ok(password_err))),
+            ),
+          ]),
+          case password_err {
+            Ok(msg) ->
+              html.p(
+                [
+                  attribute.role("alert"),
+                  attribute.class("text-error text-sm"),
+                ],
+                [html.text(msg)],
+              )
+            Error(_) -> element.none()
+          },
+        ],
+      ),
+      case root_err {
+        Ok(msg) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(element.text("something went wrong")),
+            ui.alert_description([], element.text(msg)),
+          ])
+        Error(_) -> element.none()
+      },
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text("set password"),
+        ui.spinner(),
+      ]),
+      ui.button(
+        ui.ButtonLink,
+        [
+          attribute.type_("button"),
+          attribute.attribute(
+            "hx-post",
+            "/reset-password/verify-email-code/cancel",
+          ),
+          attribute.attribute("hx-disable", "this"),
+          attribute.attribute("hx-target", "closest form"),
+          attribute.attribute("hx-swap", "outerHTML"),
+          attribute.class("ml-auto"),
+        ],
+        [html.text("cancel"), ui.spinner()],
+      ),
     ],
   )
 }

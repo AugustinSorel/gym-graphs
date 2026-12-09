@@ -394,6 +394,7 @@ pub type SelectPasswordResetSessionRow {
     user_identity_verified_at: Option(Timestamp),
     created_at: Timestamp,
     updated_at: Timestamp,
+    email_address: String,
   )
 }
 
@@ -405,7 +406,7 @@ pub type SelectPasswordResetSessionRow {
 ///
 pub fn select_password_reset_session(
   db: pog.Connection,
-  id: Int,
+  password_reset_sessions_id: Int,
   arg_2: Int,
 ) -> Result(pog.Returned(SelectPasswordResetSessionRow), pog.QueryError) {
   let decoder = {
@@ -419,6 +420,7 @@ pub fn select_password_reset_session(
     )
     use created_at <- decode.field(5, pog.timestamp_decoder())
     use updated_at <- decode.field(6, pog.timestamp_decoder())
+    use email_address <- decode.field(7, decode.string)
     decode.success(SelectPasswordResetSessionRow(
       id:,
       user_id:,
@@ -427,15 +429,18 @@ pub fn select_password_reset_session(
       user_identity_verified_at:,
       created_at:,
       updated_at:,
+      email_address:,
     ))
   }
 
-  "select * from password_reset_sessions
-where id = $1
-  and created_at > statement_timestamp() - ($2::integer * interval '1 second');
+  "select password_reset_sessions.*, users.email_address
+from password_reset_sessions
+join users on users.id = password_reset_sessions.user_id
+where password_reset_sessions.id = $1
+  and password_reset_sessions.created_at > statement_timestamp() - ($2::integer * interval '1 second');
 "
   |> pog.query
-  |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.int(password_reset_sessions_id))
   |> pog.parameter(pog.int(arg_2))
   |> pog.returning(decoder)
   |> pog.execute(db)

@@ -1,7 +1,9 @@
 import formal/form
+import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/ctx.{type Ctx}
+import gym_graphs/identity/email
 import gym_graphs/identity/password_reset
 import gym_graphs/identity/session
 import gym_graphs/web/cookies
@@ -24,6 +26,16 @@ pub fn view_verify_email_code_page(req: Request, ctx: Ctx) -> Response {
   password_reset_form.verify_email_code()
   |> view.verify_email_code_form()
   |> view.verify_email_code_page()
+  |> web.document_response(200)
+}
+
+pub fn view_set_password_page(req: Request, ctx: Ctx) -> Response {
+  use reset_session <- guard.require_verified(req, ctx)
+
+  password_reset_form.set_password()
+  |> form.add_string("email", email.to_string(reset_session.email))
+  |> view.set_password_form()
+  |> view.set_password_page()
   |> web.document_response(200)
 }
 
@@ -109,10 +121,18 @@ pub fn cancel(req: Request, ctx: Ctx) -> Response {
       |> cookies.clear(req, cookies.PasswordReset)
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
-      password_reset_form.verify_email_code()
-      |> form.add_error("root", form.CustomError("Something went wrong."))
-      |> view.verify_email_code_form()
-      |> web.html_response(500)
+      let form = case option.is_some(reset_session.user_identity_verified_at) {
+        True ->
+          password_reset_form.set_password()
+          |> form.add_string("email", email.to_string(reset_session.email))
+          |> form.add_error("root", form.CustomError("Something went wrong."))
+          |> view.set_password_form()
+        False ->
+          password_reset_form.verify_email_code()
+          |> form.add_error("root", form.CustomError("Something went wrong."))
+          |> view.verify_email_code_form()
+      }
+      form |> web.html_response(500)
     }
   }
 }

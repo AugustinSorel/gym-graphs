@@ -43,3 +43,14 @@ pub fn verify_email_code() -> Form(VerifyEmailCodeForm) {
     form.success(VerifyEmailCodeForm(code:))
   })
 }
+
+pub type SetPasswordForm {
+  SetPasswordForm(password: String)
+}
+
+pub fn set_password() -> Form(SetPasswordForm) {
+  form.new({
+    use password <- form.field("password", fields.password())
+    form.success(SetPasswordForm(password:))
+  })
+}

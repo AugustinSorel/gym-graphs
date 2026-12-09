@@ -55,6 +55,7 @@ pub fn start(
 pub type PasswordResetSession {
   PasswordResetSession(
     id: Id(PasswordResetSession),
+    email: Email,
     secret_hash: SessionSecretHash,
     email_code_hash: String,
     user_identity_verified_at: option.Option(timestamp.Timestamp),
@@ -85,6 +86,7 @@ pub fn verify_token(db: pog.Connection, token: String) {
     |> result.map(fn(entity) {
       PasswordResetSession(
         id: id.from_int(entity.id),
+        email: email.from_string(entity.email_address),
         secret_hash: session.bit_array_to_secret_hash(entity.secret_hash),
         email_code_hash: entity.email_code_hash,
         user_identity_verified_at: entity.user_identity_verified_at,
