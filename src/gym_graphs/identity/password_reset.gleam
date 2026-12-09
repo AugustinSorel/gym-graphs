@@ -106,6 +106,11 @@ pub type VerifyEmailCodeError {
   SessionNoLongerValid
 }
 
+pub fn cancel(id: Id(PasswordResetSession), db: pog.Connection) {
+  sql.delete_password_reset_session(db, id.to_int(id))
+  |> result.replace(Nil)
+}
+
 pub fn verify_email_code(
   reset_session: PasswordResetSession,
   code: EmailVerificationCode,

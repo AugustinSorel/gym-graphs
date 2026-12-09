@@ -20,7 +20,7 @@ pub fn require_unverified(
   }
 }
 
-fn require(
+pub fn require(
   req: Request,
   ctx: Ctx,
   next: fn(PasswordResetSession) -> Response,

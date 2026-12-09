@@ -245,6 +245,26 @@ pub fn delete_auth_session(
   |> pog.execute(db)
 }
 
+/// Runs the `delete_password_reset_session` query
+/// defined in `./src/gym_graphs/identity/sql/delete_password_reset_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn delete_password_reset_session(
+  db: pog.Connection,
+  arg_1: Int,
+) -> Result(pog.Returned(Nil), pog.QueryError) {
+  let decoder = decode.map(decode.dynamic, fn(_) { Nil })
+
+  "delete from password_reset_sessions where id = $1;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(arg_1))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// Runs the `delete_sign_up_session` query
 /// defined in `./src/gym_graphs/identity/sql/delete_sign_up_session.sql`.
 ///

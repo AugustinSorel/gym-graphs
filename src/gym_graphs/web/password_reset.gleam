@@ -99,3 +99,20 @@ pub fn verify_email_code(req: Request, ctx: Ctx) -> Response {
     }
   }
 }
+
+pub fn cancel(req: Request, ctx: Ctx) -> Response {
+  use reset_session <- guard.require(req, ctx)
+
+  case password_reset.cancel(reset_session.id, ctx.db) {
+    Ok(Nil) ->
+      web.redirect(req, "/reset-password")
+      |> cookies.clear(req, cookies.PasswordReset)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      password_reset_form.verify_email_code()
+      |> form.add_error("root", form.CustomError("Something went wrong."))
+      |> view.verify_email_code_form()
+      |> web.html_response(500)
+    }
+  }
+}
