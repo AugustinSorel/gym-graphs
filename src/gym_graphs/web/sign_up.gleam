@@ -34,16 +34,14 @@ pub fn start(req: Request, ctx: Ctx) -> Response {
     }),
   )
 
-  case sign_up.start(ctx.db, ctx.mailer, input.email) {
+  let sign_up_token =
+    sign_up.start(ctx.db, ctx.mailer, input.email)
+    |> result.map(session.encoded_token_to_string)
+
+  case sign_up_token {
     Ok(token) ->
       web.redirect(req, to: "/sign-up/verify-email-address")
-      |> wisp.set_cookie(
-        req,
-        name: cookies.sign_up_session().name,
-        value: session.encoded_token_to_string(token),
-        security: wisp.Signed,
-        max_age: cookies.sign_up_session().max_age,
-      )
+      |> cookies.set(req, cookies.SignUp, token)
     Error(sign_up.EmailAlreadyUsed) ->
       raw_form
       |> form.add_error("root", form.CustomError("Email already taken."))
@@ -137,14 +135,7 @@ pub fn cancel(req: Request, ctx: Ctx) -> Response {
 
   case sign_up.cancel(sign_up_session.id, ctx.db) {
     Ok(Nil) ->
-      web.redirect(req, "/sign-up")
-      |> wisp.set_cookie(
-        req,
-        name: cookies.sign_up_session().name,
-        value: "",
-        security: wisp.Signed,
-        max_age: 0,
-      )
+      web.redirect(req, "/sign-up") |> cookies.clear(req, cookies.SignUp)
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       sign_up_form.verify_email()
@@ -181,23 +172,15 @@ pub fn set_password(req: Request, ctx: Ctx) -> Response {
     }),
   )
 
-  case sign_up.set_password(sign_up_session, input.password, ctx.db) {
+  let auth_token =
+    sign_up.set_password(sign_up_session, input.password, ctx.db)
+    |> result.map(session.encoded_token_to_string)
+
+  case auth_token {
     Ok(token) ->
       web.redirect(req, "/")
-      |> wisp.set_cookie(
-        req,
-        name: cookies.sign_up_session().name,
-        value: "",
-        security: wisp.Signed,
-        max_age: 0,
-      )
-      |> wisp.set_cookie(
-        req,
-        name: cookies.auth_session().name,
-        value: session.encoded_token_to_string(token),
-        security: wisp.Signed,
-        max_age: cookies.auth_session().max_age,
-      )
+      |> cookies.clear(req, cookies.SignUp)
+      |> cookies.set(req, cookies.Auth, token)
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       sign_up_form.set_password()

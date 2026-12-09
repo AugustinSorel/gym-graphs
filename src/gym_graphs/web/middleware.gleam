@@ -33,22 +33,14 @@ pub fn require_guest(
   ctx: ctx.Ctx,
   n: fn() -> Response,
 ) -> Response {
-  let token =
-    wisp.get_cookie(req, cookies.auth_session().name, wisp.Signed)
-    |> result.map_error(fn(_) { n() })
+  let token = cookies.get(req, cookies.Auth) |> result.map_error(fn(_) { n() })
 
   use token <- web.require_ok(token)
 
   case auth.verify_token(ctx.db, token) {
     Ok(Nil) ->
       web.redirect(req, to: "/exercises")
-      |> wisp.set_cookie(
-        req,
-        name: cookies.auth_session().name,
-        value: token,
-        security: wisp.Signed,
-        max_age: cookies.auth_session().max_age,
-      )
+      |> cookies.set(req, cookies.Auth, token)
     Error(auth.AuthSessionNotFound)
     | Error(auth.MalformedToken)
     | Error(auth.InvalidSecret) -> n()

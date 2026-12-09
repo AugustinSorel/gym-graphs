@@ -43,8 +43,10 @@ pub fn require(
   next: fn(SignUpSession) -> Response,
 ) -> Response {
   let token =
-    wisp.get_cookie(req, cookies.sign_up_session().name, wisp.Signed)
-    |> result.map_error(fn(_) { restart_sign_up(req) })
+    cookies.get(req, cookies.SignUp)
+    |> result.map_error(fn(_) {
+      web.redirect(req, to: "/sign-up") |> cookies.clear(req, cookies.SignUp)
+    })
 
   use token <- web.require_ok(token)
 
@@ -52,15 +54,11 @@ pub fn require(
     Ok(sign_up_session) -> next(sign_up_session)
     Error(sign_up.MalformedToken)
     | Error(sign_up.SignUpSessionNotFound)
-    | Error(sign_up.InvalidSecret) -> restart_sign_up(req)
+    | Error(sign_up.InvalidSecret) ->
+      web.redirect(req, to: "/sign-up") |> cookies.clear(req, cookies.SignUp)
     Error(sign_up.DbError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
     }
   }
-}
-
-fn restart_sign_up(req: Request) -> Response {
-  web.redirect(req, to: "/sign-up")
-  |> wisp.set_cookie(req, cookies.sign_up_session().name, "", wisp.Signed, 0)
 }
