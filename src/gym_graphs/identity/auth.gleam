@@ -35,9 +35,15 @@ pub fn sign_in(email: Email, password: String, db: pog.Connection) {
     secret |> session.hash_secret |> session.secret_hash_to_bit_array
 
   use auth_session_id <- result.try(
-    sql.create_auth_session(db, id.to_int(user.id), secret_hash)
+    sql.create_auth_session_if_password_matches(
+      db,
+      id.to_int(user.id),
+      account.password_hash_to_string(user.password_hash),
+      secret_hash,
+    )
     |> result.map_error(SignInDbError)
-    |> result.map(db.assert_row)
+    |> result.map(db.extract_row)
+    |> result.try(option.to_result(_, InvalidCredentials))
     |> result.map(fn(entity) { id.from_int(entity.id) }),
   )
 

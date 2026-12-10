@@ -105,6 +105,53 @@ pub fn create_auth_session(
   |> pog.execute(db)
 }
 
+/// A row you get from running the `create_auth_session_if_password_matches` query
+/// defined in `./src/gym_graphs/identity/sql/create_auth_session_if_password_matches.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type CreateAuthSessionIfPasswordMatchesRow {
+  CreateAuthSessionIfPasswordMatchesRow(id: Int)
+}
+
+/// Keep the user locked through insertion so reset cannot miss this session.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn create_auth_session_if_password_matches(
+  db: pog.Connection,
+  id: Int,
+  password_hash: String,
+  arg_3: BitArray,
+) -> Result(pog.Returned(CreateAuthSessionIfPasswordMatchesRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(CreateAuthSessionIfPasswordMatchesRow(id:))
+  }
+
+  "-- Keep the user locked through insertion so reset cannot miss this session.
+with valid_user as (
+    select id
+    from users
+    where id = $1
+      and password_hash = $2
+    for update
+)
+insert into auth_sessions (user_id, secret_hash)
+select id, $3
+from valid_user
+returning id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.text(password_hash))
+  |> pog.parameter(pog.bytea(arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `create_password_reset_session` query
 /// defined in `./src/gym_graphs/identity/sql/create_password_reset_session.sql`.
 ///
