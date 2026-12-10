@@ -19,16 +19,15 @@ pub type ConsumePasswordResetSessionRow {
   ConsumePasswordResetSessionRow(user_id: Int)
 }
 
-/// Runs the `consume_password_reset_session` query
-/// defined in `./src/gym_graphs/identity/sql/consume_password_reset_session.sql`.
+/// Lock only the user first so concurrent resets cannot lock each other's sessions.
 ///
 /// > 🐿️ This function was generated automatically using v4.7.0 of
 /// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
 ///
 pub fn consume_password_reset_session(
   db: pog.Connection,
-  id: Int,
-  secret_hash: BitArray,
+  s_id: Int,
+  s_ecret_hash: BitArray,
   arg_3: Int,
 ) -> Result(pog.Returned(ConsumePasswordResetSessionRow), pog.QueryError) {
   let decoder = {
@@ -36,16 +35,26 @@ pub fn consume_password_reset_session(
     decode.success(ConsumePasswordResetSessionRow(user_id:))
   }
 
-  "delete from password_reset_sessions
-where id = $1
-  and secret_hash = $2
-  and user_identity_verified_at is not null
-  and created_at > statement_timestamp() - ($3::integer * interval '1 second')
-returning user_id;
+  "-- Lock only the user first so concurrent resets cannot lock each other's sessions.
+with locked_user as (
+    select u.id
+    from users u
+    join password_reset_sessions s on s.user_id = u.id
+    where s.id = $1
+    for update of u
+)
+delete from password_reset_sessions as s
+using locked_user
+where s.id = $1
+  and s.user_id = locked_user.id
+  and s.secret_hash = $2
+  and s.user_identity_verified_at is not null
+  and s.created_at > statement_timestamp() - ($3::integer * interval '1 second')
+returning s.user_id;
 "
   |> pog.query
-  |> pog.parameter(pog.int(id))
-  |> pog.parameter(pog.bytea(secret_hash))
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.bytea(s_ecret_hash))
   |> pog.parameter(pog.int(arg_3))
   |> pog.returning(decoder)
   |> pog.execute(db)
