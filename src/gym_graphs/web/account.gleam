@@ -1,9 +1,12 @@
+import formal/form
 import gleam/option
+import gleam/result
 import gleam/string
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/account
 import gym_graphs/identity/auth.{type AuthSession}
+import gym_graphs/web/account/form as account_form
 import gym_graphs/web/account/view
 import gym_graphs/web/cookies
 import gym_graphs/web/web
@@ -18,6 +21,53 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
+    }
+  }
+}
+
+pub fn view_edit_name_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) {
+  case account.profile_for_session(ctx.db, id.to_int(auth_session_id)) {
+    Ok(option.Some(profile)) ->
+      account_form.edit_name()
+      |> form.add_values([#("name", account.name_to_string(profile.name))])
+      |> view.edit_name_page()
+      |> web.document_response(200)
+    Ok(option.None) ->
+      web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }
+  }
+}
+
+pub fn update_name(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
+  use formdata <- wisp.require_form(req)
+
+  let raw_form = account_form.edit_name() |> form.add_values(formdata.values)
+  use name <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form
+      |> view.edit_name_form()
+      |> web.html_response(422)
+    }),
+  )
+
+  case account.update_name(ctx.db, id.to_int(auth_session_id), name) {
+    Ok(option.Some(Nil)) -> web.redirect(req, "/account")
+    Ok(option.None) ->
+      web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Please try again."))
+      |> view.edit_name_form()
+      |> web.html_response(500)
     }
   }
 }

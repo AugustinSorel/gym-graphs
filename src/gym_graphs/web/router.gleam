@@ -1,4 +1,4 @@
-import gleam/http.{Get, Post}
+import gleam/http.{Get, Patch, Post}
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/web/account
 import gym_graphs/web/auth
@@ -73,6 +73,14 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     Get, ["account"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       account.view_page(req, auth_session.id, ctx)
+    }
+    Get, ["account", "name"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      account.view_edit_name_page(req, auth_session.id, ctx)
+    }
+    Patch, ["account", "name"] | Post, ["account", "name"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      account.update_name(req, auth_session.id, ctx)
     }
 
     Post, ["sign-out"] -> {

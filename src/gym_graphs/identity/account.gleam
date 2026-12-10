@@ -26,6 +26,12 @@ pub fn profile_for_session(db: pog.Connection, session_id: Int) {
   )
 }
 
+pub fn update_name(db: pog.Connection, session_id: Int, name: Name) {
+  sql.update_account_name_by_auth_session(db, session_id, name_to_string(name))
+  |> result.map(db.extract_row)
+  |> result.map(option.map(_, fn(_) { Nil }))
+}
+
 pub opaque type Name {
   Name(value: String)
 }

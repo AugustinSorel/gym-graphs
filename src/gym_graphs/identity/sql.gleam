@@ -755,6 +755,45 @@ pub fn select_user_by_email(
   |> pog.execute(db)
 }
 
+/// A row you get from running the `update_account_name_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/update_account_name_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type UpdateAccountNameByAuthSessionRow {
+  UpdateAccountNameByAuthSessionRow(id: Int)
+}
+
+/// Runs the `update_account_name_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/update_account_name_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn update_account_name_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  name: String,
+) -> Result(pog.Returned(UpdateAccountNameByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(UpdateAccountNameByAuthSessionRow(id:))
+  }
+
+  "update users u
+set name = $2
+from auth_sessions s
+where s.user_id = u.id and s.id = $1
+returning u.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.text(name))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `update_user_password` query
 /// defined in `./src/gym_graphs/identity/sql/update_user_password.sql`.
 ///

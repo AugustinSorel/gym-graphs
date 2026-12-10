@@ -1,5 +1,9 @@
+import formal/form.{type Form}
+import gleam/bool
+import gleam/list
+import gleam/result
 import gleam/string
-import gym_graphs/identity/account.{type Profile}
+import gym_graphs/identity/account.{type Name, type Profile}
 import gym_graphs/identity/email
 import gym_graphs/web/layout
 import gym_graphs/web/ui
@@ -68,16 +72,28 @@ pub fn page(profile: Profile) -> Element(a) {
             html.div(
               [
                 attribute.class(
-                  "space-y-1 py-7 border-b-2 border-dotted border-outline/50",
+                  "grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 py-7 border-b-2 border-dotted border-outline/50",
                 ),
               ],
               [
                 html.dt([attribute.class("text-outline text-sm")], [
                   html.text("name"),
                 ]),
-                html.dd([attribute.class("capitalize break-all")], [
+                html.dd([attribute.class("capitalize break-all col-start-1")], [
                   html.text(name),
                 ]),
+                html.dd(
+                  [
+                    attribute.class(
+                      "col-start-2 row-start-1 row-span-2 my-auto",
+                    ),
+                  ],
+                  [
+                    ui.link([attribute.href("/account/name")], [
+                      html.text("edit"),
+                    ]),
+                  ],
+                ),
               ],
             ),
           ]),
@@ -85,4 +101,107 @@ pub fn page(profile: Profile) -> Element(a) {
       ],
     ),
   ])
+}
+
+pub fn edit_name_page(form: Form(Name)) -> Element(a) {
+  let name = string.trim(form.field_value(form, "name"))
+  let initials = case string.length(name) {
+    0 -> "??"
+    _ -> string.uppercase(string.slice(from: name, at_index: 0, length: 2))
+  }
+
+  layout.document([
+    ui.nav_bar("/account"),
+    html.main(
+      [
+        attribute.class(
+          "flex flex-col py-10 px-5 lg:px-10 gap-20 max-w-3xl mx-auto my-10 lg:my-20",
+        ),
+      ],
+      [
+        html.div([attribute.class("flex flex-col items-center gap-2 mb-4")], [
+          html.span(
+            [
+              attribute.id("edit-name-avatar"),
+              attribute.class(
+                "uppercase size-16 text-xl bg-on-surface text-surface flex items-center justify-center font-semibold",
+              ),
+              attribute.aria_hidden(True),
+            ],
+            [html.text(initials)],
+          ),
+          html.span(
+            [attribute.class("text-outline text-xs uppercase tracking-widest")],
+            [html.text("preview")],
+          ),
+        ]),
+        edit_name_form(form),
+      ],
+    ),
+  ])
+}
+
+pub fn edit_name_form(form: Form(Name)) -> Element(a) {
+  let name_error = list.first(form.field_error_messages(form, "name"))
+  let root_error = list.first(form.field_error_messages(form, "root"))
+
+  html.form(
+    [
+      attribute.action("/account/name"),
+      attribute.method("post"),
+      attribute.attribute("hx-patch", "/account/name"),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.class("flex flex-col gap-10"),
+    ],
+    [
+      html.label(
+        [attribute.class("grid gap-2 has-[>[aria-invalid=true]]:text-error")],
+        [
+          html.span([attribute.class("text-outline text-sm")], [
+            html.text("display name"),
+          ]),
+          ui.input([
+            attribute.type_("text"),
+            attribute.name("name"),
+            attribute.value(form.field_value(form, "name")),
+            attribute.autocomplete("name"),
+            attribute.required(True),
+            attribute.maxlength(99),
+            attribute.aria_invalid(
+              string.lowercase(bool.to_string(result.is_ok(name_error))),
+            ),
+            attribute.attribute(
+              "oninput",
+              "var v = this.value.trim(); var a = document.getElementById('edit-name-avatar'); if (a) a.textContent = v.length ? Array.from(v).slice(0, 2).join('').toUpperCase() : '??';",
+            ),
+          ]),
+          case name_error {
+            Ok(message) ->
+              html.p(
+                [attribute.role("alert"), attribute.class("text-error text-sm")],
+                [html.text(message)],
+              )
+            Error(_) -> element.none()
+          },
+        ],
+      ),
+      case root_error {
+        Ok(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(html.text("Could not save your name")),
+            ui.alert_description([], html.text(message)),
+          ])
+        Error(_) -> element.none()
+      },
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text("save"),
+        ui.spinner(),
+      ]),
+      ui.link([attribute.href("/account"), attribute.class("ml-auto")], [
+        html.text("cancel"),
+      ]),
+    ],
+  )
 }
