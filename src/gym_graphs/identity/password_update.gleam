@@ -1,8 +1,10 @@
+import gleam/bool
 import gleam/option
 import gleam/result
 import gleam/time/timestamp.{type Timestamp}
 import gym_graphs/db
 import gym_graphs/id.{type Id}
+import gym_graphs/identity/account
 import gym_graphs/identity/auth.{type AuthSession}
 import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/session.{type EncodedToken, type SessionSecretHash}
@@ -92,4 +94,48 @@ pub fn verify_token(
   )
 
   Ok(update_session)
+}
+
+pub type VerifyPasswordError {
+  IncorrectPassword
+  SessionNoLongerValid
+  VerifyPasswordDatabaseFailure(pog.QueryError)
+}
+
+pub fn verify_password(
+  db: pog.Connection,
+  update_session: PasswordUpdateSession,
+  password: String,
+) -> Result(Nil, VerifyPasswordError) {
+  use user <- result.try(
+    sql.select_user_by_auth_session(
+      db,
+      id.to_int(update_session.auth_session_id),
+    )
+    |> result.map_error(VerifyPasswordDatabaseFailure)
+    |> result.map(db.extract_row)
+    |> result.try(option.to_result(_, SessionNoLongerValid))
+    |> result.map(fn(row) {
+      account.map_user(row.id, row.name, row.password_hash)
+    }),
+  )
+
+  use <- bool.guard(
+    when: !account.verify_password(user.password_hash, password),
+    return: Error(IncorrectPassword),
+  )
+
+  sql.verify_password_update_session(
+    db,
+    id.to_int(update_session.id),
+    id.to_int(update_session.auth_session_id),
+    session.secret_hash_to_bit_array(update_session.secret_hash),
+    account.password_hash_to_string(user.password_hash),
+    cookies.max_age(cookies.PasswordUpdate),
+    cookies.max_age(cookies.Auth),
+  )
+  |> result.map_error(VerifyPasswordDatabaseFailure)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, SessionNoLongerValid))
+  |> result.replace(Nil)
 }

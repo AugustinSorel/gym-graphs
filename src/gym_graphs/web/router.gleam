@@ -92,6 +92,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       password_update.view_verify_password_page(req, auth_session.id, ctx)
     }
+    Post, ["update-password", "verify-password"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      password_update.verify_password(req, auth_session.id, ctx)
+    }
 
     Post, ["sign-out"] -> {
       use auth_session <- middleware.require_auth(req, ctx)

@@ -123,15 +123,10 @@ pub fn verify_password_form(
           ])
         Error(_) -> element.none()
       },
-      ui.button(
-        ui.ButtonPrimary,
-        [
-          attribute.type_("submit"),
-          attribute.disabled(True),
-          attribute.title("Password verification is not available yet"),
-        ],
-        [html.text("continue"), ui.spinner()],
-      ),
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text("continue"),
+        ui.spinner(),
+      ]),
     ],
   )
 }

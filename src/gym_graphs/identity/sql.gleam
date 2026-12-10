@@ -923,6 +923,44 @@ where id = $1
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_user_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_user_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectUserByAuthSessionRow {
+  SelectUserByAuthSessionRow(id: Int, name: String, password_hash: String)
+}
+
+/// Runs the `select_user_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_user_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_user_by_auth_session(
+  db: pog.Connection,
+  arg_1: Int,
+) -> Result(pog.Returned(SelectUserByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    use name <- decode.field(1, decode.string)
+    use password_hash <- decode.field(2, decode.string)
+    decode.success(SelectUserByAuthSessionRow(id:, name:, password_hash:))
+  }
+
+  "select u.id, u.name, u.password_hash
+from users u
+join auth_sessions s on s.user_id = u.id
+where s.id = $1;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(arg_1))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_user_by_email` query
 /// defined in `./src/gym_graphs/identity/sql/select_user_by_email.sql`.
 ///
@@ -1094,6 +1132,67 @@ returning id;
   |> pog.query
   |> pog.parameter(pog.int(id))
   |> pog.parameter(pog.int(arg_2))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
+/// A row you get from running the `verify_password_update_session` query
+/// defined in `./src/gym_graphs/identity/sql/verify_password_update_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type VerifyPasswordUpdateSessionRow {
+  VerifyPasswordUpdateSessionRow(id: Int)
+}
+
+/// Keep the checked password current while marking the update session verified.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn verify_password_update_session(
+  db: pog.Connection,
+  p_id: Int,
+  s_id: Int,
+  p_secret_hash: BitArray,
+  u_password_hash: String,
+  arg_5: Int,
+  arg_6: Int,
+) -> Result(pog.Returned(VerifyPasswordUpdateSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(VerifyPasswordUpdateSessionRow(id:))
+  }
+
+  "-- Keep the checked password current while marking the update session verified.
+with checked_user as (
+    select u.id
+    from users u
+    join auth_sessions s on s.user_id = u.id
+    where s.id = $2 and u.password_hash = $4
+    for update of u
+)
+update password_update_sessions p
+set user_identity_verified_at = statement_timestamp()
+from auth_sessions s, checked_user u
+where p.id = $1
+  and p.auth_session_id = s.id
+  and s.id = $2
+  and s.user_id = u.id
+  and p.secret_hash = $3
+  and p.user_identity_verified_at is null
+  and p.created_at > statement_timestamp() - ($5::integer * interval '1 second')
+  and s.last_active_at > statement_timestamp() - ($6::integer * interval '1 second')
+returning p.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(p_id))
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.bytea(p_secret_hash))
+  |> pog.parameter(pog.text(u_password_hash))
+  |> pog.parameter(pog.int(arg_5))
+  |> pog.parameter(pog.int(arg_6))
   |> pog.returning(decoder)
   |> pog.execute(db)
 }

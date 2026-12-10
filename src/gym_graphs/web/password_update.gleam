@@ -1,3 +1,5 @@
+import formal/form
+import gleam/http/request
 import gleam/option
 import gleam/result
 import gleam/string
@@ -47,6 +49,46 @@ pub fn start(
     Error(password_update.DatabaseError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       account_view.update_password_row(option.Some("Please try again."))
+      |> web.html_response(500)
+    }
+  }
+}
+
+pub fn verify_password(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use update_session <- guard.require_unverified(req, auth_session_id, ctx)
+  use formdata <- wisp.require_form(req)
+
+  let raw_form =
+    password_update_form.verify_password() |> form.add_values(formdata.values)
+
+  use input <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form
+      |> view.verify_password_form(update_session.email)
+      |> web.html_response(422)
+    }),
+  )
+
+  case password_update.verify_password(ctx.db, update_session, input.password) {
+    Ok(Nil) -> web.redirect(req, "/update-password/set-new-password")
+    Error(password_update.IncorrectPassword) ->
+      raw_form
+      |> form.add_error("root", form.CustomError("Incorrect password."))
+      |> view.verify_password_form(update_session.email)
+      |> web.html_response(422)
+    Error(password_update.SessionNoLongerValid) ->
+      web.redirect(req, "/account")
+      |> cookies.clear(req, cookies.PasswordUpdate)
+    Error(password_update.VerifyPasswordDatabaseFailure(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Please try again."))
+      |> view.verify_password_form(update_session.email)
       |> web.html_response(500)
     }
   }
