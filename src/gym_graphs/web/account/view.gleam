@@ -139,6 +139,43 @@ pub fn page(profile: Profile) -> Element(a) {
             ],
           ),
         ]),
+        html.section([], [
+          html.h2(
+            [
+              attribute.class(
+                "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+              ),
+            ],
+            [html.text("danger zone")],
+          ),
+          html.div(
+            [
+              attribute.class(
+                "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+              ),
+            ],
+            [
+              html.div([attribute.class("space-y-1")], [
+                html.p([attribute.class("text-outline text-sm")], [
+                  html.text("remove account"),
+                ]),
+                html.p([attribute.class("text-balance")], [
+                  html.text(
+                    "permanently delete your account and workout data. This cannot be undone.",
+                  ),
+                ]),
+              ]),
+              ui.button(
+                ui.ButtonDestroy,
+                [
+                  attribute.type_("button"),
+                  attribute.class("w-full sm:w-auto sm:ml-auto"),
+                ],
+                [html.text("delete account")],
+              ),
+            ],
+          ),
+        ]),
       ],
     ),
   ])
