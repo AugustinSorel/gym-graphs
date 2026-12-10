@@ -799,6 +799,68 @@ where password_reset_sessions.id = $1
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_password_update_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_password_update_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectPasswordUpdateSessionRow {
+  SelectPasswordUpdateSessionRow(
+    id: Int,
+    auth_session_id: Int,
+    secret_hash: BitArray,
+    user_identity_verified_at: Option(Timestamp),
+    email_address: String,
+  )
+}
+
+/// Runs the `select_password_update_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_password_update_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_password_update_session(
+  db: pog.Connection,
+  p_id: Int,
+  p_auth_session_id: Int,
+  arg_3: Int,
+) -> Result(pog.Returned(SelectPasswordUpdateSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    use auth_session_id <- decode.field(1, decode.int)
+    use secret_hash <- decode.field(2, decode.bit_array)
+    use user_identity_verified_at <- decode.field(
+      3,
+      decode.optional(pog.timestamp_decoder()),
+    )
+    use email_address <- decode.field(4, decode.string)
+    decode.success(SelectPasswordUpdateSessionRow(
+      id:,
+      auth_session_id:,
+      secret_hash:,
+      user_identity_verified_at:,
+      email_address:,
+    ))
+  }
+
+  "select p.id, p.auth_session_id, p.secret_hash, p.user_identity_verified_at, u.email_address
+from password_update_sessions p
+join auth_sessions s on s.id = p.auth_session_id
+join users u on u.id = s.user_id
+where p.id = $1
+  and p.auth_session_id = $2
+  and p.created_at > statement_timestamp() - ($3::integer * interval '1 second');
+"
+  |> pog.query
+  |> pog.parameter(pog.int(p_id))
+  |> pog.parameter(pog.int(p_auth_session_id))
+  |> pog.parameter(pog.int(arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_sign_up_session` query
 /// defined in `./src/gym_graphs/identity/sql/select_sign_up_session.sql`.
 ///
