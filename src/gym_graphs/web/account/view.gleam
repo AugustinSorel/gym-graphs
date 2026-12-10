@@ -158,9 +158,7 @@ pub fn page(profile: Profile) -> Element(a) {
                   html.text("remove account"),
                 ]),
                 html.p([attribute.class("text-balance")], [
-                  html.text(
-                    "permanently delete your account and workout data. This cannot be undone.",
-                  ),
+                  html.text("remove your account from all of our servers."),
                 ]),
               ]),
               ui.button(
