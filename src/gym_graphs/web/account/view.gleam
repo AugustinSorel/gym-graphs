@@ -98,6 +98,68 @@ pub fn page(profile: Profile) -> Element(a) {
             ),
           ]),
         ]),
+        html.section([], [
+          html.h2(
+            [
+              attribute.class(
+                "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+              ),
+            ],
+            [html.text("security")],
+          ),
+          html.div(
+            [
+              attribute.class(
+                "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50",
+              ),
+            ],
+            [
+              html.dl([attribute.class("space-y-1")], [
+                html.dt([attribute.class("text-outline text-sm")], [
+                  html.text("password"),
+                ]),
+                html.dd([], [html.text("***********")]),
+              ]),
+              ui.button(
+                ui.ButtonPrimary,
+                [
+                  attribute.type_("button"),
+                  attribute.disabled(True),
+                  attribute.title("Not available yet"),
+                  attribute.class("w-full sm:w-auto sm:ml-auto my-auto"),
+                ],
+                [html.text("update")],
+              ),
+            ],
+          ),
+          html.div(
+            [
+              attribute.class(
+                "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+              ),
+            ],
+            [
+              html.div([attribute.class("space-y-1")], [
+                html.p([attribute.class("text-outline text-sm")], [
+                  html.text("session"),
+                ]),
+                html.p([attribute.class("text-balance")], [
+                  html.text("sign out from this current device."),
+                ]),
+              ]),
+              ui.button(
+                ui.ButtonPrimary,
+                [
+                  attribute.type_("button"),
+                  attribute.disabled(True),
+                  attribute.title("Not available yet"),
+                  attribute.class("w-full sm:w-auto sm:ml-auto"),
+                ],
+                [html.text("sign out")],
+              ),
+            ],
+          ),
+        ]),
       ],
     ),
   ])
