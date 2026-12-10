@@ -59,10 +59,10 @@ pub fn update_name(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
   )
 
   case account.update_name(ctx.db, id.to_int(auth_session_id), name) {
-    Ok(option.Some(Nil)) -> web.redirect(req, "/account")
-    Ok(option.None) ->
+    Ok(Nil) -> web.redirect(req, "/account")
+    Error(account.AuthSessionNotFound) ->
       web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
-    Error(error) -> {
+    Error(account.UpdateNameDbError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       raw_form
       |> form.add_error("root", form.CustomError("Please try again."))
