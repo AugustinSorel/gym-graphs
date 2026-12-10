@@ -7,7 +7,7 @@ import gym_graphs/identity/account
 import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/email_verification_code.{type EmailVerificationCode}
 import gym_graphs/identity/mails
-import gym_graphs/identity/session.{type SessionSecretHash}
+import gym_graphs/identity/session.{type EncodedToken, type SessionSecretHash}
 import gym_graphs/identity/sql
 import gym_graphs/mail.{type Mailer}
 import gym_graphs/web/cookies
@@ -58,20 +58,29 @@ pub fn start(db: pog.Connection, mailer: Mailer, email: Email) {
 pub type EmailVerificationError {
   InvalidCode
   VerifyEmailDatabaseFailure(pog.QueryError)
+  SessionNoLongerValid
 }
 
 pub fn verify_email(
   sign_up_session: SignUpSession,
   code: EmailVerificationCode,
   db: pog.Connection,
-) {
+) -> Result(Nil, EmailVerificationError) {
   use Nil <- result.try(
     email_verification_code.verify(sign_up_session.code, code)
     |> result.replace_error(InvalidCode),
   )
 
-  sql.verify_sign_up_session(db, id.to_int(sign_up_session.id))
+  sql.verify_sign_up_session(
+    db,
+    id.to_int(sign_up_session.id),
+    session.secret_hash_to_bit_array(sign_up_session.secret_hash),
+    email_verification_code.to_string(sign_up_session.code),
+    cookies.max_age(cookies.SignUp),
+  )
+  |> result.map(db.extract_row)
   |> result.map_error(VerifyEmailDatabaseFailure)
+  |> result.try(option.to_result(_, SessionNoLongerValid))
   |> result.replace(Nil)
 }
 
@@ -87,11 +96,16 @@ pub fn cancel(id: Id(SignUpSession), db: pog.Connection) {
   |> result.replace(Nil)
 }
 
+pub type SetPasswordError {
+  SetPasswordDatabaseFailure(pog.QueryError)
+  SignUpSessionNoLongerValid
+}
+
 pub fn set_password(
   sign_up_session: SignUpSession,
   password: String,
   db: pog.Connection,
-) {
+) -> Result(EncodedToken, SetPasswordError) {
   let name =
     sign_up_session.email |> account.generate_name |> account.name_to_string
 
@@ -99,15 +113,19 @@ pub fn set_password(
     password |> account.hash_password() |> account.password_hash_to_string
 
   pog.transaction(db, fn(tx) {
-    use user_id <- result.try({
-      sql.create_user(tx, password_hash, name, id.to_int(sign_up_session.id))
-      |> result.map(db.assert_row)
-      |> result.map(fn(entity) { id.from_int(entity.id) })
-    })
-
-    use Nil <- result.try(
-      sql.delete_sign_up_session(tx, id.to_int(sign_up_session.id))
-      |> result.replace(Nil),
+    use user_id <- result.try(
+      sql.create_user(
+        tx,
+        password_hash,
+        name,
+        id.to_int(sign_up_session.id),
+        session.secret_hash_to_bit_array(sign_up_session.secret_hash),
+        cookies.max_age(cookies.SignUp),
+      )
+      |> result.map(db.extract_row)
+      |> result.map_error(SetPasswordDatabaseFailure)
+      |> result.try(option.to_result(_, SignUpSessionNoLongerValid))
+      |> result.map(fn(entity) { id.from_int(entity.id) }),
     )
 
     //   use Nil <- result.try(
@@ -122,12 +140,19 @@ pub fn set_password(
     use auth_session_id <- result.try(
       sql.create_auth_session(tx, id.to_int(user_id), secret_hash)
       |> result.map(db.assert_row)
+      |> result.map_error(SetPasswordDatabaseFailure)
       |> result.map(fn(entity) { id.from_int(entity.id) }),
     )
 
     let token = session.encode_token(auth_session_id, secret)
 
     Ok(token)
+  })
+  |> result.map_error(fn(error) {
+    case error {
+      pog.TransactionRolledBack(error) -> error
+      pog.TransactionQueryError(error) -> SetPasswordDatabaseFailure(error)
+    }
   })
 }
 

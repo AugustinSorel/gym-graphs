@@ -99,6 +99,9 @@ pub fn verify_email(req: Request, ctx: Ctx) -> Response {
       )
       |> view.verify_email_form(option.None)
       |> web.html_response(422)
+    Error(sign_up.SessionNoLongerValid) ->
+      web.redirect(req, "/sign-up")
+      |> cookies.clear(req, cookies.SignUp)
     Error(sign_up.VerifyEmailDatabaseFailure(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
 
@@ -193,7 +196,10 @@ pub fn set_password(req: Request, ctx: Ctx) -> Response {
       web.redirect(req, "/")
       |> cookies.clear(req, cookies.SignUp)
       |> cookies.set(req, cookies.Auth, token)
-    Error(error) -> {
+    Error(sign_up.SignUpSessionNoLongerValid) ->
+      web.redirect(req, "/sign-up")
+      |> cookies.clear(req, cookies.SignUp)
+    Error(sign_up.SetPasswordDatabaseFailure(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       raw_form
       |> form.add_error("root", form.CustomError("Something went wrong"))

@@ -288,8 +288,7 @@ pub type CreateUserRow {
   CreateUserRow(id: Int, email_address: String)
 }
 
-/// Runs the `create_user` query
-/// defined in `./src/gym_graphs/identity/sql/create_user.sql`.
+/// Consume the valid session before creating the account; rollback restores it.
 ///
 /// > 🐿️ This function was generated automatically using v4.7.0 of
 /// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
@@ -299,6 +298,8 @@ pub fn create_user(
   arg_1: String,
   arg_2: String,
   id: Int,
+  secret_hash: BitArray,
+  arg_5: Int,
 ) -> Result(pog.Returned(CreateUserRow), pog.QueryError) {
   let decoder = {
     use id <- decode.field(0, decode.int)
@@ -306,19 +307,29 @@ pub fn create_user(
     decode.success(CreateUserRow(id:, email_address:))
   }
 
-  "insert into users (email_address, password_hash, name)
+  "-- Consume the valid session before creating the account; rollback restores it.
+with consumed_session as (
+    delete from sign_up_sessions
+    where id = $3
+      and secret_hash = $4
+      and email_address_verified_at is not null
+      and created_at > statement_timestamp() - ($5::integer * interval '1 second')
+    returning email_address
+)
+insert into users (email_address, password_hash, name)
 select
     email_address,
     $1,
     $2
-from sign_up_sessions
-where id = $3 and email_address_verified_at is not null returning
-    id, email_address;
+from consumed_session
+returning id, email_address;
 "
   |> pog.query
   |> pog.parameter(pog.text(arg_1))
   |> pog.parameter(pog.text(arg_2))
   |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.bytea(secret_hash))
+  |> pog.parameter(pog.int(arg_5))
   |> pog.returning(decoder)
   |> pog.execute(db)
 }
@@ -782,6 +793,16 @@ returning id;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `verify_sign_up_session` query
+/// defined in `./src/gym_graphs/identity/sql/verify_sign_up_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type VerifySignUpSessionRow {
+  VerifySignUpSessionRow(id: Int)
+}
+
 /// Runs the `verify_sign_up_session` query
 /// defined in `./src/gym_graphs/identity/sql/verify_sign_up_session.sql`.
 ///
@@ -791,19 +812,29 @@ returning id;
 pub fn verify_sign_up_session(
   db: pog.Connection,
   id: Int,
-) -> Result(pog.Returned(Nil), pog.QueryError) {
-  let decoder = decode.map(decode.dynamic, fn(_) { Nil })
+  secret_hash: BitArray,
+  email_address_verification_code: String,
+  arg_4: Int,
+) -> Result(pog.Returned(VerifySignUpSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(VerifySignUpSessionRow(id:))
+  }
 
-  "update 
-  sign_up_sessions 
-set 
-  email_address_verified_at = now() 
-where 
-  id = $1 
-  and email_address_verified_at is null;
+  "update sign_up_sessions
+set email_address_verified_at = statement_timestamp()
+where id = $1
+  and secret_hash = $2
+  and email_address_verification_code = $3
+  and email_address_verified_at is null
+  and created_at > statement_timestamp() - ($4::integer * interval '1 second')
+returning id;
 "
   |> pog.query
   |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.bytea(secret_hash))
+  |> pog.parameter(pog.text(email_address_verification_code))
+  |> pog.parameter(pog.int(arg_4))
   |> pog.returning(decoder)
   |> pog.execute(db)
 }
