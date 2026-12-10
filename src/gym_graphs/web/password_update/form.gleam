@@ -11,3 +11,14 @@ pub fn verify_password() -> Form(VerifyPasswordForm) {
     form.success(VerifyPasswordForm(password:))
   })
 }
+
+pub type SetPasswordForm {
+  SetPasswordForm(password: String)
+}
+
+pub fn set_password() -> Form(SetPasswordForm) {
+  form.new({
+    use password <- form.field("password", fields.password())
+    form.success(SetPasswordForm(password:))
+  })
+}

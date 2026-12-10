@@ -1,5 +1,4 @@
 import formal/form
-import gleam/http/request
 import gleam/option
 import gleam/result
 import gleam/string
@@ -26,6 +25,19 @@ pub fn view_verify_password_page(
   password_update_form.verify_password()
   |> view.verify_password_form(update_session.email)
   |> view.verify_password_page()
+  |> web.document_response(200)
+}
+
+pub fn view_set_password_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use update_session <- guard.require_verified(req, auth_session_id, ctx)
+
+  password_update_form.set_password()
+  |> view.set_password_form(update_session.email)
+  |> view.set_password_page()
   |> web.document_response(200)
 }
 

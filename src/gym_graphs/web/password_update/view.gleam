@@ -5,13 +5,37 @@ import gleam/result
 import gleam/string
 import gym_graphs/identity/email.{type Email}
 import gym_graphs/web/layout
-import gym_graphs/web/password_update/form.{type VerifyPasswordForm} as _
+import gym_graphs/web/password_update/form.{
+  type SetPasswordForm, type VerifyPasswordForm,
+} as _
 import gym_graphs/web/ui
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
 
+type CurrentStep {
+  VerifyPassword
+  SetNewPassword
+}
+
 pub fn verify_password_page(children: Element(a)) -> Element(a) {
+  password_update_layout(VerifyPassword, "Update your password", children)
+}
+
+pub fn set_password_page(children: Element(a)) -> Element(a) {
+  password_update_layout(SetNewPassword, "Set your new password", children)
+}
+
+fn password_update_layout(
+  step: CurrentStep,
+  heading: String,
+  children: Element(a),
+) -> Element(a) {
+  let #(number, title) = case step {
+    VerifyPassword -> #("01", "verify your password")
+    SetNewPassword -> #("02", "set new password")
+  }
+
   layout.document([
     html.main([attribute.class("grid lg:grid-cols-[1fr_auto_1fr] min-h-dvh")], [
       html.section(
@@ -30,36 +54,40 @@ pub fn verify_password_page(children: Element(a)) -> Element(a) {
             html.div([attribute.class("row-start-2 flex flex-col")], [
               html.span(
                 [attribute.class("text-[15rem] font-bold leading-[0.85]")],
-                [html.text("01")],
+                [html.text(number)],
               ),
               html.span([attribute.class("text-3xl font-bold uppercase")], [
-                html.text("verify your password"),
+                html.text(title),
               ]),
             ]),
-            html.ol(
-              [
-                attribute.class(
-                  "row-start-3 flex flex-col justify-end text-outline gap-1",
-                ),
-              ],
-              [
-                html.li(
+            case step {
+              SetNewPassword -> element.none()
+              VerifyPassword ->
+                html.ol(
                   [
                     attribute.class(
-                      "flex items-center whitespace-pre before:bg-current before:left-0 before:w-8 before:mr-3 before:h-px before:inline-block uppercase text-sm",
+                      "row-start-3 flex flex-col justify-end text-outline gap-1",
                     ),
                   ],
-                  [html.text("02\tset new password")],
-                ),
-              ],
-            ),
+                  [
+                    html.li(
+                      [
+                        attribute.class(
+                          "flex items-center whitespace-pre before:bg-current before:left-0 before:w-8 before:mr-3 before:h-px before:inline-block uppercase text-sm",
+                        ),
+                      ],
+                      [html.text("02\tset new password")],
+                    ),
+                  ],
+                )
+            },
           ]),
         ],
       ),
       html.hr([attribute.class("bg-current w-1 h-full hidden lg:block")]),
       html.section([attribute.class("max-w-xl w-full m-auto space-y-15 p-4")], [
         html.h1([attribute.class("text-xl lg:text-5xl text-center")], [
-          html.text("Update your password"),
+          html.text(heading),
         ]),
         children,
       ]),
@@ -71,14 +99,45 @@ pub fn verify_password_form(
   form: Form(VerifyPasswordForm),
   email_address: Email,
 ) -> Element(a) {
+  password_form(form, email_address, VerifyPassword)
+}
+
+pub fn set_password_form(
+  form: Form(SetPasswordForm),
+  email_address: Email,
+) -> Element(a) {
+  password_form(form, email_address, SetNewPassword)
+}
+
+fn password_form(
+  form: Form(data),
+  email_address: Email,
+  step: CurrentStep,
+) -> Element(a) {
+  let #(path, label, autocomplete, submit_text, error_title) = case step {
+    VerifyPassword -> #(
+      "/update-password/verify-password",
+      "current password:",
+      "current-password",
+      "continue",
+      "Could not verify your password",
+    )
+    SetNewPassword -> #(
+      "/update-password/set-new-password",
+      "new password:",
+      "new-password",
+      "update password",
+      "Could not update your password",
+    )
+  }
   let password_error = list.first(form.field_error_messages(form, "password"))
   let root_error = list.first(form.field_error_messages(form, "root"))
 
   html.form(
     [
       attribute.method("post"),
-      attribute.action("/update-password/verify-password"),
-      attribute.attribute("hx-post", "/update-password/verify-password"),
+      attribute.action(path),
+      attribute.attribute("hx-post", path),
       attribute.attribute("hx-disable", "find button[type='submit']"),
       attribute.attribute("hx-indicator", "find button[type='submit']"),
       attribute.attribute("hx-swap", "outerHTML"),
@@ -94,12 +153,12 @@ pub fn verify_password_form(
       html.label(
         [attribute.class("grid gap-1 has-[>[aria-invalid=true]]:text-error")],
         [
-          html.text("current password:"),
+          html.text(label),
           ui.input([
             attribute.type_("password"),
             attribute.name("password"),
             attribute.placeholder("********"),
-            attribute.autocomplete("current-password"),
+            attribute.autocomplete(autocomplete),
             attribute.required(True),
             attribute.aria_invalid(
               string.lowercase(bool.to_string(result.is_ok(password_error))),
@@ -118,15 +177,23 @@ pub fn verify_password_form(
       case root_error {
         Ok(message) ->
           ui.alert(ui.AlertError, [], [
-            ui.alert_title(html.text("Could not verify your password")),
+            ui.alert_title(html.text(error_title)),
             ui.alert_description([], html.text(message)),
           ])
         Error(_) -> element.none()
       },
-      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
-        html.text("continue"),
-        ui.spinner(),
-      ]),
+      ui.button(
+        ui.ButtonPrimary,
+        case step {
+          VerifyPassword -> [attribute.type_("submit")]
+          SetNewPassword -> [
+            attribute.type_("submit"),
+            attribute.disabled(True),
+            attribute.title("Password saving is not available yet"),
+          ]
+        },
+        [html.text(submit_text), ui.spinner()],
+      ),
     ],
   )
 }
