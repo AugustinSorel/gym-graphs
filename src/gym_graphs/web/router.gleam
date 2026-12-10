@@ -5,6 +5,7 @@ import gym_graphs/web/auth
 import gym_graphs/web/layout
 import gym_graphs/web/middleware
 import gym_graphs/web/password_reset
+import gym_graphs/web/password_update
 import gym_graphs/web/sign_up
 import gym_graphs/web/web
 import lustre/attribute
@@ -81,6 +82,11 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     Patch, ["account", "name"] | Post, ["account", "name"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       account.update_name(req, auth_session.id, ctx)
+    }
+
+    Post, ["update-password"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      password_update.start(req, auth_session.id, ctx)
     }
 
     Post, ["sign-out"] -> {

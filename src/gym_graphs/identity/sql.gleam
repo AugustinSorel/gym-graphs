@@ -202,6 +202,48 @@ returning id;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `create_password_update_session` query
+/// defined in `./src/gym_graphs/identity/sql/create_password_update_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type CreatePasswordUpdateSessionRow {
+  CreatePasswordUpdateSessionRow(id: Int)
+}
+
+/// Runs the `create_password_update_session` query
+/// defined in `./src/gym_graphs/identity/sql/create_password_update_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn create_password_update_session(
+  db: pog.Connection,
+  s_id: Int,
+  arg_2: BitArray,
+  arg_3: Int,
+) -> Result(pog.Returned(CreatePasswordUpdateSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(CreatePasswordUpdateSessionRow(id:))
+  }
+
+  "insert into password_update_sessions (auth_session_id, secret_hash)
+select s.id, $2
+from auth_sessions s
+where s.id = $1
+  and s.last_active_at > statement_timestamp() - ($3::integer * interval '1 second')
+returning id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.bytea(arg_2))
+  |> pog.parameter(pog.int(arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// Runs the `create_seed_exercise_tags` query
 /// defined in `./src/gym_graphs/identity/sql/create_seed_exercise_tags.sql`.
 ///

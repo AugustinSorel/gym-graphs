@@ -1,6 +1,7 @@
 import formal/form.{type Form}
 import gleam/bool
 import gleam/list
+import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/identity/account.{type Name, type Profile}
@@ -107,31 +108,7 @@ pub fn page(profile: Profile) -> Element(a) {
             ],
             [html.text("security")],
           ),
-          html.div(
-            [
-              attribute.class(
-                "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50",
-              ),
-            ],
-            [
-              html.dl([attribute.class("space-y-1")], [
-                html.dt([attribute.class("text-outline text-sm")], [
-                  html.text("password"),
-                ]),
-                html.dd([], [html.text("***********")]),
-              ]),
-              ui.button(
-                ui.ButtonPrimary,
-                [
-                  attribute.type_("button"),
-                  attribute.disabled(True),
-                  attribute.title("Not available yet"),
-                  attribute.class("w-full sm:w-auto sm:ml-auto my-auto"),
-                ],
-                [html.text("update")],
-              ),
-            ],
-          ),
+          update_password_row(option.None),
           html.div(
             [
               attribute.class(
@@ -165,6 +142,45 @@ pub fn page(profile: Profile) -> Element(a) {
       ],
     ),
   ])
+}
+
+pub fn update_password_row(error: option.Option(String)) -> Element(a) {
+  html.div(
+    [
+      attribute.class(
+        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50",
+      ),
+    ],
+    [
+      html.dl([attribute.class("space-y-1")], [
+        html.dt([attribute.class("text-outline text-sm")], [
+          html.text("password"),
+        ]),
+        html.dd([], [html.text("***********")]),
+      ]),
+      ui.button(
+        ui.ButtonPrimary,
+        [
+          attribute.type_("button"),
+          attribute.class("w-full sm:w-auto sm:ml-auto my-auto"),
+          attribute.attribute("hx-post", "/update-password"),
+          attribute.attribute("hx-disable", "this"),
+          attribute.attribute("hx-indicator", "this"),
+          attribute.attribute("hx-target", "closest div"),
+          attribute.attribute("hx-swap", "outerHTML"),
+        ],
+        [html.text("update"), ui.spinner()],
+      ),
+      case error {
+        option.Some(message) ->
+          ui.alert(ui.AlertError, [attribute.class("sm:col-span-2")], [
+            ui.alert_title(html.text("Could not start password update")),
+            ui.alert_description([], html.text(message)),
+          ])
+        option.None -> element.none()
+      },
+    ],
+  )
 }
 
 pub fn edit_name_page(form: Form(Name)) -> Element(a) {
