@@ -73,21 +73,19 @@ pub fn page(profile: Profile) -> Element(a) {
             html.div(
               [
                 attribute.class(
-                  "grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 py-7 border-b-2 border-dotted border-outline/50",
+                  "grid grid-cols-1 gap-1 py-7 border-b-2 border-dotted border-outline/50",
                 ),
               ],
               [
                 html.dt([attribute.class("text-outline text-sm")], [
                   html.text("name"),
                 ]),
-                html.dd([attribute.class("capitalize break-all col-start-1")], [
+                html.dd([attribute.class("capitalize break-all")], [
                   html.text(name),
                 ]),
                 html.dd(
                   [
-                    attribute.class(
-                      "col-start-2 row-start-1 row-span-2 my-auto",
-                    ),
+                    attribute.class("mt-2 justify-self-end"),
                   ],
                   [
                     ui.link([attribute.href("/account/name")], [
@@ -112,7 +110,7 @@ pub fn page(profile: Profile) -> Element(a) {
           html.div(
             [
               attribute.class(
-                "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+                "grid grid-cols-1 gap-3 py-7 border-b-2 border-dotted border-outline/50",
               ),
             ],
             [
@@ -128,7 +126,7 @@ pub fn page(profile: Profile) -> Element(a) {
                 ui.ButtonPrimary,
                 [
                   attribute.type_("button"),
-                  attribute.class("w-full sm:w-auto sm:ml-auto"),
+                  attribute.class("w-auto justify-self-end"),
                   attribute.attribute("hx-post", "/sign-out"),
                   attribute.attribute("hx-disable", "this"),
                   attribute.attribute("hx-indicator", "this"),
@@ -151,7 +149,7 @@ pub fn page(profile: Profile) -> Element(a) {
           html.div(
             [
               attribute.class(
-                "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+                "grid grid-cols-1 gap-3 py-7 border-b-2 border-dotted border-outline/50",
               ),
             ],
             [
@@ -169,7 +167,7 @@ pub fn page(profile: Profile) -> Element(a) {
                 ui.ButtonDestroy,
                 [
                   attribute.type_("button"),
-                  attribute.class("w-full sm:w-auto sm:ml-auto"),
+                  attribute.class("w-auto justify-self-end"),
                 ],
                 [html.text("delete account")],
               ),
@@ -185,7 +183,7 @@ pub fn update_password_row(error: option.Option(String)) -> Element(a) {
   html.div(
     [
       attribute.class(
-        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50",
+        "grid grid-cols-1 gap-3 py-7 border-b-2 border-dotted border-outline/50",
       ),
     ],
     [
@@ -199,7 +197,7 @@ pub fn update_password_row(error: option.Option(String)) -> Element(a) {
         ui.ButtonPrimary,
         [
           attribute.type_("button"),
-          attribute.class("w-full sm:w-auto sm:ml-auto my-auto"),
+          attribute.class("w-auto justify-self-end"),
           attribute.attribute("hx-post", "/update-password"),
           attribute.attribute("hx-disable", "this"),
           attribute.attribute("hx-indicator", "this"),
@@ -210,7 +208,7 @@ pub fn update_password_row(error: option.Option(String)) -> Element(a) {
       ),
       case error {
         option.Some(message) ->
-          ui.alert(ui.AlertError, [attribute.class("sm:col-span-2")], [
+          ui.alert(ui.AlertError, [], [
             ui.alert_title(html.text("Could not start password update")),
             ui.alert_description([], html.text(message)),
           ])
