@@ -1,5 +1,6 @@
 import gleam/http.{Get, Post}
 import gym_graphs/ctx.{type Ctx}
+import gym_graphs/web/account
 import gym_graphs/web/auth
 import gym_graphs/web/layout
 import gym_graphs/web/middleware
@@ -68,6 +69,11 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       password_reset.view_set_password_page(req, ctx)
     Post, ["reset-password", "set-new-password"] ->
       password_reset.set_password(req, ctx)
+
+    Get, ["account"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      account.view_page(req, auth_session.id, ctx)
+    }
 
     Post, ["sign-out"] -> {
       use auth_session <- middleware.require_auth(req, ctx)

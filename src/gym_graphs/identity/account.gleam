@@ -1,12 +1,37 @@
 import argus
 import gleam/list
+import gleam/option
 import gleam/result
 import gleam/string
+import gym_graphs/db
 import gym_graphs/id
 import gym_graphs/identity/email.{type Email}
+import gym_graphs/identity/sql
+import pog
+
+pub type Profile {
+  Profile(name: Name, email_address: Email)
+}
+
+pub fn profile_for_session(db: pog.Connection, session_id: Int) {
+  sql.select_account_profile_by_auth_session(db, session_id)
+  |> result.map(db.extract_row)
+  |> result.map(
+    option.map(_, fn(row) {
+      Profile(
+        name: Name(row.name),
+        email_address: email.from_string(row.email_address),
+      )
+    }),
+  )
+}
 
 pub opaque type Name {
   Name(value: String)
+}
+
+pub fn name_from_string(value: String) {
+  Name(value)
 }
 
 pub fn name_to_string(name: Name) {

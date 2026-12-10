@@ -476,6 +476,43 @@ returning id;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_account_profile_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_account_profile_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectAccountProfileByAuthSessionRow {
+  SelectAccountProfileByAuthSessionRow(name: String, email_address: String)
+}
+
+/// Runs the `select_account_profile_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_account_profile_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_account_profile_by_auth_session(
+  db: pog.Connection,
+  arg_1: Int,
+) -> Result(pog.Returned(SelectAccountProfileByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use name <- decode.field(0, decode.string)
+    use email_address <- decode.field(1, decode.string)
+    decode.success(SelectAccountProfileByAuthSessionRow(name:, email_address:))
+  }
+
+  "select u.name, u.email_address
+from users u
+join auth_sessions s on s.user_id = u.id
+where s.id = $1;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(arg_1))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_auth_session` query
 /// defined in `./src/gym_graphs/identity/sql/select_auth_session.sql`.
 ///
