@@ -182,18 +182,10 @@ fn password_form(
           ])
         Error(_) -> element.none()
       },
-      ui.button(
-        ui.ButtonPrimary,
-        case step {
-          VerifyPassword -> [attribute.type_("submit")]
-          SetNewPassword -> [
-            attribute.type_("submit"),
-            attribute.disabled(True),
-            attribute.title("Password saving is not available yet"),
-          ]
-        },
-        [html.text(submit_text), ui.spinner()],
-      ),
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text(submit_text),
+        ui.spinner(),
+      ]),
     ],
   )
 }

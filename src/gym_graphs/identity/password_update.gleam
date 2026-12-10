@@ -139,3 +139,49 @@ pub fn verify_password(
   |> result.try(option.to_result(_, SessionNoLongerValid))
   |> result.replace(Nil)
 }
+
+pub type SetPasswordError {
+  UpdateSessionNoLongerValid
+  SetPasswordDatabaseFailure(pog.QueryError)
+}
+
+pub fn set_password(
+  db: pog.Connection,
+  update_session: PasswordUpdateSession,
+  password: String,
+) -> Result(Nil, SetPasswordError) {
+  let password_hash =
+    password |> account.hash_password |> account.password_hash_to_string
+
+  pog.transaction(db, fn(tx) {
+    use user <- result.try(
+      sql.complete_password_update_session(
+        tx,
+        id.to_int(update_session.id),
+        id.to_int(update_session.auth_session_id),
+        session.secret_hash_to_bit_array(update_session.secret_hash),
+        password_hash,
+        cookies.max_age(cookies.PasswordUpdate),
+        cookies.max_age(cookies.Auth),
+      )
+      |> result.map_error(SetPasswordDatabaseFailure)
+      |> result.map(db.extract_row)
+      |> result.try(option.to_result(_, UpdateSessionNoLongerValid)),
+    )
+
+    use _ <- result.try(
+      sql.delete_password_update_sessions_for_user(tx, user.id)
+      |> result.map_error(SetPasswordDatabaseFailure),
+    )
+
+    sql.delete_password_reset_sessions_for_user(tx, user.id)
+    |> result.map_error(SetPasswordDatabaseFailure)
+    |> result.replace(Nil)
+  })
+  |> result.map_error(fn(error) {
+    case error {
+      pog.TransactionRolledBack(error) -> error
+      pog.TransactionQueryError(error) -> SetPasswordDatabaseFailure(error)
+    }
+  })
+}

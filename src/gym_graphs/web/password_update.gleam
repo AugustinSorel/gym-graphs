@@ -105,3 +105,40 @@ pub fn verify_password(
     }
   }
 }
+
+pub fn set_password(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use update_session <- guard.require_verified(req, auth_session_id, ctx)
+  use formdata <- wisp.require_form(req)
+
+  let raw_form =
+    password_update_form.set_password() |> form.add_values(formdata.values)
+
+  use input <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form
+      |> view.set_password_form(update_session.email)
+      |> web.html_response(422)
+    }),
+  )
+
+  case password_update.set_password(ctx.db, update_session, input.password) {
+    Ok(Nil) ->
+      web.redirect(req, "/account")
+      |> cookies.clear(req, cookies.PasswordUpdate)
+    Error(password_update.UpdateSessionNoLongerValid) ->
+      web.redirect(req, "/account")
+      |> cookies.clear(req, cookies.PasswordUpdate)
+    Error(password_update.SetPasswordDatabaseFailure(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Please try again."))
+      |> view.set_password_form(update_session.email)
+      |> web.html_response(500)
+    }
+  }
+}
