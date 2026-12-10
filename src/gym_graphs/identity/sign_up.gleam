@@ -1,6 +1,7 @@
 import gleam/option
 import gleam/result
 import gleam/time/timestamp
+import gym_graphs/account_seed
 import gym_graphs/db
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/account
@@ -128,10 +129,10 @@ pub fn set_password(
       |> result.map(fn(entity) { id.from_int(entity.id) }),
     )
 
-    //   use Nil <- result.try(
-    //   seed_repo.create(tx, user_id)
-    //   |> result.map_error(SetPasswordDatabaseFailure),
-    // )
+    use Nil <- result.try(
+      account_seed.create(tx, user_id)
+      |> result.map_error(SetPasswordDatabaseFailure),
+    )
 
     let secret = session.generate_secret()
     let secret_hash =
