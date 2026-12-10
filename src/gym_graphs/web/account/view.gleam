@@ -9,6 +9,7 @@ import lustre/element/html
 
 pub fn page(profile: Profile) -> Element(a) {
   let name = account.name_to_string(profile.name)
+  let email_address = email.to_string(profile.email_address)
 
   layout.document([
     ui.nav_bar("/account"),
@@ -36,7 +37,49 @@ pub fn page(profile: Profile) -> Element(a) {
             [html.text(name)],
           ),
           html.p([attribute.class("text-sm text-outline break-all")], [
-            html.text(email.to_string(profile.email_address)),
+            html.text(email_address),
+          ]),
+        ]),
+        html.section([], [
+          html.h2(
+            [
+              attribute.class(
+                "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+              ),
+            ],
+            [html.text("profile")],
+          ),
+          html.dl([], [
+            html.div(
+              [
+                attribute.class(
+                  "space-y-1 py-7 border-b-2 border-dotted border-outline/50",
+                ),
+              ],
+              [
+                html.dt([attribute.class("text-outline text-sm")], [
+                  html.text("email"),
+                ]),
+                html.dd([attribute.class("break-all")], [
+                  html.text(email_address),
+                ]),
+              ],
+            ),
+            html.div(
+              [
+                attribute.class(
+                  "space-y-1 py-7 border-b-2 border-dotted border-outline/50",
+                ),
+              ],
+              [
+                html.dt([attribute.class("text-outline text-sm")], [
+                  html.text("name"),
+                ]),
+                html.dd([attribute.class("capitalize break-all")], [
+                  html.text(name),
+                ]),
+              ],
+            ),
           ]),
         ]),
       ],
