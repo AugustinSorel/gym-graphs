@@ -773,6 +773,68 @@ returning id;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_account_deletion_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_account_deletion_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectAccountDeletionSessionRow {
+  SelectAccountDeletionSessionRow(
+    id: Int,
+    auth_session_id: Int,
+    secret_hash: BitArray,
+    user_identity_verified_at: Option(Timestamp),
+    email_address: String,
+  )
+}
+
+/// Runs the `select_account_deletion_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_account_deletion_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_account_deletion_session(
+  db: pog.Connection,
+  d_id: Int,
+  d_auth_session_id: Int,
+  arg_3: Int,
+) -> Result(pog.Returned(SelectAccountDeletionSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    use auth_session_id <- decode.field(1, decode.int)
+    use secret_hash <- decode.field(2, decode.bit_array)
+    use user_identity_verified_at <- decode.field(
+      3,
+      decode.optional(pog.timestamp_decoder()),
+    )
+    use email_address <- decode.field(4, decode.string)
+    decode.success(SelectAccountDeletionSessionRow(
+      id:,
+      auth_session_id:,
+      secret_hash:,
+      user_identity_verified_at:,
+      email_address:,
+    ))
+  }
+
+  "select d.id, d.auth_session_id, d.secret_hash, d.user_identity_verified_at, u.email_address
+from account_deletion_sessions d
+join auth_sessions s on s.id = d.auth_session_id
+join users u on u.id = s.user_id
+where d.id = $1
+  and d.auth_session_id = $2
+  and d.created_at > statement_timestamp() - ($3::integer * interval '1 second');
+"
+  |> pog.query
+  |> pog.parameter(pog.int(d_id))
+  |> pog.parameter(pog.int(d_auth_session_id))
+  |> pog.parameter(pog.int(arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_account_profile_by_auth_session` query
 /// defined in `./src/gym_graphs/identity/sql/select_account_profile_by_auth_session.sql`.
 ///

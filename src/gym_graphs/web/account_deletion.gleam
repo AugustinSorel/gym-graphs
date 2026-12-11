@@ -7,9 +7,25 @@ import gym_graphs/identity/account_deletion
 import gym_graphs/identity/auth.{type AuthSession}
 import gym_graphs/identity/session
 import gym_graphs/web/account/view as account_view
+import gym_graphs/web/account_deletion/form as account_deletion_form
+import gym_graphs/web/account_deletion/guard
+import gym_graphs/web/account_deletion/view
 import gym_graphs/web/cookies
 import gym_graphs/web/web
 import wisp.{type Request, type Response}
+
+pub fn view_verify_password_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use deletion_session <- guard.require_unverified(req, auth_session_id, ctx)
+
+  account_deletion_form.verify_password()
+  |> view.verify_password_form(deletion_session.email)
+  |> view.verify_password_page()
+  |> web.document_response(200)
+}
 
 pub fn start(
   req: Request,
