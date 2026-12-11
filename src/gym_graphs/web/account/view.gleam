@@ -1,0 +1,342 @@
+import formal/form.{type Form}
+import gleam/bool
+import gleam/list
+import gleam/option
+import gleam/result
+import gleam/string
+import gym_graphs/identity/account.{type Name, type Profile}
+import gym_graphs/identity/email
+import gym_graphs/web/layout
+import gym_graphs/web/ui
+import lustre/attribute
+import lustre/element.{type Element}
+import lustre/element/html
+
+pub fn page(profile: Profile) -> Element(a) {
+  let name = account.name_to_string(profile.name)
+  let email_address = email.to_string(profile.email_address)
+
+  layout.document([
+    ui.nav_bar("/account"),
+    html.main(
+      [
+        attribute.class(
+          "flex flex-col py-10 px-5 lg:px-10 gap-20 max-w-3xl mx-auto my-10 lg:my-20",
+        ),
+      ],
+      [
+        html.header([attribute.class("space-y-1")], [
+          html.span(
+            [
+              attribute.class(
+                "uppercase size-16 mb-5 text-xl bg-on-surface text-surface flex items-center justify-center font-semibold row-span-2",
+              ),
+              attribute.aria_hidden(True),
+            ],
+            [
+              html.text(string.slice(from: name, at_index: 0, length: 2)),
+            ],
+          ),
+          html.h1(
+            [attribute.class("capitalize font-semibold text-3xl break-all")],
+            [html.text(name)],
+          ),
+          html.p([attribute.class("text-sm text-outline break-all")], [
+            html.text(email_address),
+          ]),
+        ]),
+        html.section([], [
+          html.h2(
+            [
+              attribute.class(
+                "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+              ),
+            ],
+            [html.text("profile")],
+          ),
+          html.dl([], [
+            html.div(
+              [
+                attribute.class(
+                  "space-y-1 py-7 border-b-2 border-dotted border-outline/50",
+                ),
+              ],
+              [
+                html.dt([attribute.class("text-outline text-sm")], [
+                  html.text("email"),
+                ]),
+                html.dd([attribute.class("break-all")], [
+                  html.text(email_address),
+                ]),
+              ],
+            ),
+            html.div(
+              [
+                attribute.class(
+                  "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-x-3 gap-y-1 py-7 border-b-2 border-dotted border-outline/50",
+                ),
+              ],
+              [
+                html.dt([attribute.class("text-outline text-sm")], [
+                  html.text("name"),
+                ]),
+                html.dd(
+                  [attribute.class("capitalize break-all sm:col-start-1")],
+                  [
+                    html.text(name),
+                  ],
+                ),
+                html.dd(
+                  [
+                    attribute.class(
+                      "mt-2 justify-self-end sm:col-start-2 sm:row-start-1 sm:row-span-2 sm:self-center sm:mt-0",
+                    ),
+                  ],
+                  [
+                    ui.link([attribute.href("/account/name")], [
+                      html.text("edit"),
+                    ]),
+                  ],
+                ),
+              ],
+            ),
+          ]),
+        ]),
+        html.section([], [
+          html.h2(
+            [
+              attribute.class(
+                "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+              ),
+            ],
+            [html.text("security")],
+          ),
+          update_password_row(option.None),
+          html.div(
+            [
+              attribute.class(
+                "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+              ),
+            ],
+            [
+              html.div([attribute.class("space-y-1")], [
+                html.p([attribute.class("text-outline text-sm")], [
+                  html.text("session"),
+                ]),
+                html.p([attribute.class("text-balance")], [
+                  html.text("sign out from this current device."),
+                ]),
+              ]),
+              ui.button(
+                ui.ButtonPrimary,
+                [
+                  attribute.type_("button"),
+                  attribute.class("w-auto justify-self-end"),
+                  attribute.attribute("hx-post", "/sign-out"),
+                  attribute.attribute("hx-disable", "this"),
+                  attribute.attribute("hx-indicator", "this"),
+                  attribute.attribute("hx-swap", "none"),
+                ],
+                [html.text("sign out"), ui.spinner()],
+              ),
+            ],
+          ),
+        ]),
+        html.section([], [
+          html.h2(
+            [
+              attribute.class(
+                "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+              ),
+            ],
+            [html.text("danger zone")],
+          ),
+          delete_account_row(option.None),
+        ]),
+      ],
+    ),
+  ])
+}
+
+pub fn delete_account_row(error: option.Option(String)) -> Element(a) {
+  html.div(
+    [
+      attribute.class(
+        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+      ),
+    ],
+    [
+      html.div([attribute.class("space-y-1")], [
+        html.p([attribute.class("text-outline text-sm")], [
+          html.text("remove account"),
+        ]),
+        html.p([attribute.class("text-balance")], [
+          html.text("remove your account from all of our servers."),
+        ]),
+      ]),
+      ui.button(
+        ui.ButtonDestroy,
+        [
+          attribute.type_("button"),
+          attribute.class("w-auto justify-self-end"),
+          attribute.attribute("hx-post", "/delete-account"),
+          attribute.attribute("hx-disable", "this"),
+          attribute.attribute("hx-indicator", "this"),
+          attribute.attribute("hx-target", "closest div"),
+          attribute.attribute("hx-swap", "outerHTML"),
+        ],
+        [html.text("delete account"), ui.spinner()],
+      ),
+      case error {
+        option.Some(message) ->
+          ui.alert(ui.AlertError, [attribute.class("sm:col-span-2")], [
+            ui.alert_title(html.text("Could not start account deletion")),
+            ui.alert_description([], html.text(message)),
+          ])
+        option.None -> element.none()
+      },
+    ],
+  )
+}
+
+pub fn update_password_row(error: option.Option(String)) -> Element(a) {
+  html.div(
+    [
+      attribute.class(
+        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+      ),
+    ],
+    [
+      html.dl([attribute.class("space-y-1")], [
+        html.dt([attribute.class("text-outline text-sm")], [
+          html.text("password"),
+        ]),
+        html.dd([], [html.text("***********")]),
+      ]),
+      ui.button(
+        ui.ButtonPrimary,
+        [
+          attribute.type_("button"),
+          attribute.class("w-auto justify-self-end"),
+          attribute.attribute("hx-post", "/update-password"),
+          attribute.attribute("hx-disable", "this"),
+          attribute.attribute("hx-indicator", "this"),
+          attribute.attribute("hx-target", "closest div"),
+          attribute.attribute("hx-swap", "outerHTML"),
+        ],
+        [html.text("update"), ui.spinner()],
+      ),
+      case error {
+        option.Some(message) ->
+          ui.alert(ui.AlertError, [attribute.class("sm:col-span-2")], [
+            ui.alert_title(html.text("Could not start password update")),
+            ui.alert_description([], html.text(message)),
+          ])
+        option.None -> element.none()
+      },
+    ],
+  )
+}
+
+pub fn edit_name_page(form: Form(Name)) -> Element(a) {
+  let name = string.trim(form.field_value(form, "name"))
+  let initials = case string.length(name) {
+    0 -> "??"
+    _ -> string.uppercase(string.slice(from: name, at_index: 0, length: 2))
+  }
+
+  layout.document([
+    ui.nav_bar("/account"),
+    html.main(
+      [
+        attribute.class(
+          "flex flex-col py-10 px-5 lg:px-10 gap-20 max-w-3xl mx-auto my-10 lg:my-20",
+        ),
+      ],
+      [
+        html.div([attribute.class("flex flex-col items-center gap-2 mb-4")], [
+          html.span(
+            [
+              attribute.id("edit-name-avatar"),
+              attribute.class(
+                "uppercase size-16 text-xl bg-on-surface text-surface flex items-center justify-center font-semibold",
+              ),
+              attribute.aria_hidden(True),
+            ],
+            [html.text(initials)],
+          ),
+          html.span(
+            [attribute.class("text-outline text-xs uppercase tracking-widest")],
+            [html.text("preview")],
+          ),
+        ]),
+        edit_name_form(form),
+      ],
+    ),
+  ])
+}
+
+pub fn edit_name_form(form: Form(Name)) -> Element(a) {
+  let name_error = list.first(form.field_error_messages(form, "name"))
+  let root_error = list.first(form.field_error_messages(form, "root"))
+
+  html.form(
+    [
+      attribute.action("/account/name"),
+      attribute.method("post"),
+      attribute.attribute("hx-patch", "/account/name"),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.class("flex flex-col gap-10"),
+    ],
+    [
+      html.label(
+        [attribute.class("grid gap-2 has-[>[aria-invalid=true]]:text-error")],
+        [
+          html.span([attribute.class("text-outline text-sm")], [
+            html.text("display name"),
+          ]),
+          ui.input([
+            attribute.type_("text"),
+            attribute.name("name"),
+            attribute.value(form.field_value(form, "name")),
+            attribute.autocomplete("name"),
+            attribute.required(True),
+            attribute.maxlength(99),
+            attribute.aria_invalid(
+              string.lowercase(bool.to_string(result.is_ok(name_error))),
+            ),
+            attribute.attribute(
+              "oninput",
+              "var v = this.value.trim(); var a = document.getElementById('edit-name-avatar'); if (a) a.textContent = v.length ? Array.from(v).slice(0, 2).join('').toUpperCase() : '??';",
+            ),
+          ]),
+          case name_error {
+            Ok(message) ->
+              html.p(
+                [attribute.role("alert"), attribute.class("text-error text-sm")],
+                [html.text(message)],
+              )
+            Error(_) -> element.none()
+          },
+        ],
+      ),
+      case root_error {
+        Ok(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(html.text("Could not save your name")),
+            ui.alert_description([], html.text(message)),
+          ])
+        Error(_) -> element.none()
+      },
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text("save"),
+        ui.spinner(),
+      ]),
+      ui.link([attribute.href("/account"), attribute.class("ml-auto")], [
+        html.text("cancel"),
+      ]),
+    ],
+  )
+}
