@@ -271,6 +271,10 @@ pub fn verify_email_form(
               "hx-post",
               "/sign-up/verify-email-address/cancel",
             ),
+            attribute.attribute(
+              "hx-on::config:request",
+              "ctx.request.body = new FormData()",
+            ),
             attribute.attribute("hx-disable", "this"),
             attribute.attribute("hx-target", "closest form"),
             attribute.attribute("hx-swap", "outerHTML"),
@@ -352,6 +356,10 @@ pub fn set_password_form(form: Form(SetPasswordForm)) -> Element(a) {
         [
           attribute.type_("button"),
           attribute.attribute("hx-post", "/sign-up/verify-email-address/cancel"),
+          attribute.attribute(
+            "hx-on::config:request",
+            "ctx.request.body = new FormData()",
+          ),
           attribute.attribute("hx-disable", "this"),
           attribute.attribute("hx-target", "closest form"),
           attribute.attribute("hx-swap", "outerHTML"),

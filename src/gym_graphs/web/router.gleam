@@ -105,6 +105,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       password_update.set_password(req, auth_session.id, ctx)
     }
+    Post, ["update-password", "cancel"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      password_update.cancel(req, auth_session.id, ctx)
+    }
 
     Post, ["delete-account"] -> {
       use auth_session <- middleware.require_auth(req, ctx)

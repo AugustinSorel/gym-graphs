@@ -142,3 +142,33 @@ pub fn set_password(
     }
   }
 }
+
+pub fn cancel(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use update_session <- guard.require(req, auth_session_id, ctx)
+
+  case password_update.cancel(ctx.db, update_session) {
+    Ok(Nil) ->
+      web.redirect(req, "/account")
+      |> cookies.clear(req, cookies.PasswordUpdate)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      let message =
+        form.CustomError("Could not cancel password update. Please try again.")
+      let body = case option.is_some(update_session.user_identity_verified_at) {
+        True ->
+          password_update_form.set_password()
+          |> form.add_error("root", message)
+          |> view.set_password_form(update_session.email)
+        False ->
+          password_update_form.verify_password()
+          |> form.add_error("root", message)
+          |> view.verify_password_form(update_session.email)
+      }
+      body |> web.html_response(500)
+    }
+  }
+}

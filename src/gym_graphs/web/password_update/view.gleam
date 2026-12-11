@@ -186,6 +186,23 @@ fn password_form(
         html.text(submit_text),
         ui.spinner(),
       ]),
+      ui.button(
+        ui.ButtonLink,
+        [
+          attribute.type_("button"),
+          attribute.class("ml-auto"),
+          attribute.attribute("hx-post", "/update-password/cancel"),
+          attribute.attribute(
+            "hx-on::config:request",
+            "ctx.request.body = new FormData()",
+          ),
+          attribute.attribute("hx-disable", "this"),
+          attribute.attribute("hx-indicator", "this"),
+          attribute.attribute("hx-target", "closest form"),
+          attribute.attribute("hx-swap", "outerHTML"),
+        ],
+        [html.text("cancel"), ui.spinner()],
+      ),
     ],
   )
 }

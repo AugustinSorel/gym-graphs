@@ -185,3 +185,16 @@ pub fn set_password(
     }
   })
 }
+
+pub fn cancel(
+  db: pog.Connection,
+  update_session: PasswordUpdateSession,
+) -> Result(Nil, pog.QueryError) {
+  sql.delete_password_update_session(
+    db,
+    id.to_int(update_session.id),
+    id.to_int(update_session.auth_session_id),
+    session.secret_hash_to_bit_array(update_session.secret_hash),
+  )
+  |> result.replace(Nil)
+}

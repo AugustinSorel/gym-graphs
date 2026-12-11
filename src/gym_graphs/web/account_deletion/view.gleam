@@ -202,7 +202,10 @@ fn cancel_button() -> Element(a) {
       attribute.type_("button"),
       attribute.class("ml-auto"),
       attribute.attribute("hx-post", "/delete-account/cancel"),
-      attribute.attribute("hx-include", "none"),
+      attribute.attribute(
+        "hx-on::config:request",
+        "ctx.request.body = new FormData()",
+      ),
       attribute.attribute("hx-disable", "this"),
       attribute.attribute("hx-indicator", "this"),
       attribute.attribute("hx-target", "closest form"),

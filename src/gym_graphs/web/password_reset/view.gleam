@@ -226,6 +226,10 @@ pub fn verify_email_code_form(form: Form(VerifyEmailCodeForm)) -> Element(a) {
               "hx-post",
               "/reset-password/verify-email-code/cancel",
             ),
+            attribute.attribute(
+              "hx-on::config:request",
+              "ctx.request.body = new FormData()",
+            ),
             attribute.attribute("hx-disable", "this"),
             attribute.attribute("hx-target", "closest form"),
             attribute.attribute("hx-swap", "outerHTML"),
@@ -302,6 +306,10 @@ pub fn set_password_form(form: Form(SetPasswordForm)) -> Element(a) {
           attribute.attribute(
             "hx-post",
             "/reset-password/verify-email-code/cancel",
+          ),
+          attribute.attribute(
+            "hx-on::config:request",
+            "ctx.request.body = new FormData()",
           ),
           attribute.attribute("hx-disable", "this"),
           attribute.attribute("hx-target", "closest form"),
