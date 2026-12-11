@@ -139,3 +139,26 @@ pub fn verify_password(
   |> result.try(option.to_result(_, SessionNoLongerValid))
   |> result.replace(Nil)
 }
+
+pub type ConfirmError {
+  DeletionSessionNoLongerValid
+  ConfirmDatabaseFailure(pog.QueryError)
+}
+
+pub fn confirm(
+  db: pog.Connection,
+  deletion_session: AccountDeletionSession,
+) -> Result(Nil, ConfirmError) {
+  sql.complete_account_deletion_session(
+    db,
+    id.to_int(deletion_session.id),
+    id.to_int(deletion_session.auth_session_id),
+    session.secret_hash_to_bit_array(deletion_session.secret_hash),
+    cookies.max_age(cookies.AccountDeletion),
+    cookies.max_age(cookies.Auth),
+  )
+  |> result.map_error(ConfirmDatabaseFailure)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, DeletionSessionNoLongerValid))
+  |> result.replace(Nil)
+}

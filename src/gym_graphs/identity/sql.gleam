@@ -9,6 +9,57 @@ import gleam/option.{type Option}
 import gleam/time/timestamp.{type Timestamp}
 import pog
 
+/// A row you get from running the `complete_account_deletion_session` query
+/// defined in `./src/gym_graphs/identity/sql/complete_account_deletion_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type CompleteAccountDeletionSessionRow {
+  CompleteAccountDeletionSessionRow(id: Int)
+}
+
+/// Runs the `complete_account_deletion_session` query
+/// defined in `./src/gym_graphs/identity/sql/complete_account_deletion_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn complete_account_deletion_session(
+  db: pog.Connection,
+  d_id: Int,
+  s_id: Int,
+  d_secret_hash: BitArray,
+  arg_4: Int,
+  arg_5: Int,
+) -> Result(pog.Returned(CompleteAccountDeletionSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(CompleteAccountDeletionSessionRow(id:))
+  }
+
+  "delete from users u
+using auth_sessions s, account_deletion_sessions d
+where d.id = $1
+  and d.auth_session_id = s.id
+  and s.id = $2
+  and s.user_id = u.id
+  and d.secret_hash = $3
+  and d.user_identity_verified_at is not null
+  and d.created_at > statement_timestamp() - ($4::integer * interval '1 second')
+  and s.last_active_at > statement_timestamp() - ($5::integer * interval '1 second')
+returning u.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(d_id))
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.bytea(d_secret_hash))
+  |> pog.parameter(pog.int(arg_4))
+  |> pog.parameter(pog.int(arg_5))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `complete_password_update_session` query
 /// defined in `./src/gym_graphs/identity/sql/complete_password_update_session.sql`.
 ///

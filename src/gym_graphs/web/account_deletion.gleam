@@ -107,3 +107,31 @@ pub fn verify_password(
     }
   }
 }
+
+pub fn confirm(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use deletion_session <- guard.require_verified(req, auth_session_id, ctx)
+  use _ <- wisp.require_form(req)
+
+  case account_deletion.confirm(ctx.db, deletion_session) {
+    Ok(Nil) ->
+      web.redirect(req, "/sign-in")
+      |> cookies.clear(req, cookies.Auth)
+      |> cookies.clear(req, cookies.AccountDeletion)
+      |> cookies.clear(req, cookies.PasswordReset)
+      |> cookies.clear(req, cookies.PasswordUpdate)
+    Error(account_deletion.DeletionSessionNoLongerValid) ->
+      web.redirect(req, "/account")
+      |> cookies.clear(req, cookies.AccountDeletion)
+    Error(account_deletion.ConfirmDatabaseFailure(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      account_deletion_form.confirm()
+      |> form.add_error("root", form.CustomError("Please try again."))
+      |> view.confirm_form()
+      |> web.html_response(500)
+    }
+  }
+}
