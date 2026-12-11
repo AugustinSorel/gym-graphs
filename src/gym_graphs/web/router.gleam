@@ -126,6 +126,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       account_deletion.confirm(req, auth_session.id, ctx)
     }
+    Post, ["delete-account", "cancel"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      account_deletion.cancel(req, auth_session.id, ctx)
+    }
 
     Post, ["sign-out"] -> {
       use auth_session <- middleware.require_auth(req, ctx)

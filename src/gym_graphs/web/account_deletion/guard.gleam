@@ -37,7 +37,7 @@ pub fn require_verified(
   }
 }
 
-fn require(
+pub fn require(
   req: Request,
   auth_session_id: Id(AuthSession),
   ctx: Ctx,

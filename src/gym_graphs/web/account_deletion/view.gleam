@@ -154,9 +154,7 @@ pub fn verify_password_form(
         html.text("continue"),
         ui.spinner(),
       ]),
-      ui.link([attribute.href("/account"), attribute.class("ml-auto")], [
-        html.text("cancel"),
-      ]),
+      cancel_button(),
     ],
   )
 }
@@ -192,9 +190,24 @@ pub fn confirm_form(form: Form(ConfirmForm)) -> Element(a) {
           ])
         Error(_) -> element.none()
       },
-      ui.link([attribute.href("/account"), attribute.class("ml-auto")], [
-        html.text("cancel"),
-      ]),
+      cancel_button(),
     ],
+  )
+}
+
+fn cancel_button() -> Element(a) {
+  ui.button(
+    ui.ButtonLink,
+    [
+      attribute.type_("button"),
+      attribute.class("ml-auto"),
+      attribute.attribute("hx-post", "/delete-account/cancel"),
+      attribute.attribute("hx-include", "none"),
+      attribute.attribute("hx-disable", "this"),
+      attribute.attribute("hx-indicator", "this"),
+      attribute.attribute("hx-target", "closest form"),
+      attribute.attribute("hx-swap", "outerHTML"),
+    ],
+    [html.text("cancel"), ui.spinner()],
   )
 }

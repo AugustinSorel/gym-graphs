@@ -135,3 +135,35 @@ pub fn confirm(
     }
   }
 }
+
+pub fn cancel(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use deletion_session <- guard.require(req, auth_session_id, ctx)
+
+  case account_deletion.cancel(ctx.db, deletion_session) {
+    Ok(Nil) ->
+      web.redirect(req, "/account")
+      |> cookies.clear(req, cookies.AccountDeletion)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      let message =
+        form.CustomError("Could not cancel account deletion. Please try again.")
+      let body = case
+        option.is_some(deletion_session.user_identity_verified_at)
+      {
+        True ->
+          account_deletion_form.confirm()
+          |> form.add_error("root", message)
+          |> view.confirm_form()
+        False ->
+          account_deletion_form.verify_password()
+          |> form.add_error("root", message)
+          |> view.verify_password_form(deletion_session.email)
+      }
+      body |> web.html_response(500)
+    }
+  }
+}

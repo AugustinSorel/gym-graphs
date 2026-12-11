@@ -162,3 +162,16 @@ pub fn confirm(
   |> result.try(option.to_result(_, DeletionSessionNoLongerValid))
   |> result.replace(Nil)
 }
+
+pub fn cancel(
+  db: pog.Connection,
+  deletion_session: AccountDeletionSession,
+) -> Result(Nil, pog.QueryError) {
+  sql.delete_account_deletion_session(
+    db,
+    id.to_int(deletion_session.id),
+    id.to_int(deletion_session.auth_session_id),
+    session.secret_hash_to_bit_array(deletion_session.secret_hash),
+  )
+  |> result.replace(Nil)
+}
