@@ -1,3 +1,4 @@
+import formal/form
 import gleam/option
 import gleam/result
 import gleam/string
@@ -47,6 +48,48 @@ pub fn start(
     Error(account_deletion.DatabaseError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       account_view.delete_account_row(option.Some("Please try again."))
+      |> web.html_response(500)
+    }
+  }
+}
+
+pub fn verify_password(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use deletion_session <- guard.require_unverified(req, auth_session_id, ctx)
+  use formdata <- wisp.require_form(req)
+
+  let raw_form =
+    account_deletion_form.verify_password() |> form.add_values(formdata.values)
+
+  use input <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form
+      |> view.verify_password_form(deletion_session.email)
+      |> web.html_response(422)
+    }),
+  )
+
+  case
+    account_deletion.verify_password(ctx.db, deletion_session, input.password)
+  {
+    Ok(Nil) -> web.redirect(req, "/delete-account/confirm")
+    Error(account_deletion.IncorrectPassword) ->
+      raw_form
+      |> form.add_error("root", form.CustomError("Incorrect password."))
+      |> view.verify_password_form(deletion_session.email)
+      |> web.html_response(422)
+    Error(account_deletion.SessionNoLongerValid) ->
+      web.redirect(req, "/account")
+      |> cookies.clear(req, cookies.AccountDeletion)
+    Error(account_deletion.VerifyPasswordDatabaseFailure(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Please try again."))
+      |> view.verify_password_form(deletion_session.email)
       |> web.html_response(500)
     }
   }

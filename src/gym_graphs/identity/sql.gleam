@@ -1288,6 +1288,67 @@ pub fn update_user_password(
   |> pog.execute(db)
 }
 
+/// A row you get from running the `verify_account_deletion_session` query
+/// defined in `./src/gym_graphs/identity/sql/verify_account_deletion_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type VerifyAccountDeletionSessionRow {
+  VerifyAccountDeletionSessionRow(id: Int)
+}
+
+/// Keep the checked password current while marking the deletion session verified.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn verify_account_deletion_session(
+  db: pog.Connection,
+  p_id: Int,
+  s_id: Int,
+  p_secret_hash: BitArray,
+  u_password_hash: String,
+  arg_5: Int,
+  arg_6: Int,
+) -> Result(pog.Returned(VerifyAccountDeletionSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(VerifyAccountDeletionSessionRow(id:))
+  }
+
+  "-- Keep the checked password current while marking the deletion session verified.
+with checked_user as (
+    select u.id
+    from users u
+    join auth_sessions s on s.user_id = u.id
+    where s.id = $2 and u.password_hash = $4
+    for update of u
+)
+update account_deletion_sessions p
+set user_identity_verified_at = statement_timestamp()
+from auth_sessions s, checked_user u
+where p.id = $1
+  and p.auth_session_id = s.id
+  and s.id = $2
+  and s.user_id = u.id
+  and p.secret_hash = $3
+  and p.user_identity_verified_at is null
+  and p.created_at > statement_timestamp() - ($5::integer * interval '1 second')
+  and s.last_active_at > statement_timestamp() - ($6::integer * interval '1 second')
+returning p.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(p_id))
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.bytea(p_secret_hash))
+  |> pog.parameter(pog.text(u_password_hash))
+  |> pog.parameter(pog.int(arg_5))
+  |> pog.parameter(pog.int(arg_6))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `verify_password_reset_session` query
 /// defined in `./src/gym_graphs/identity/sql/verify_password_reset_session.sql`.
 ///
