@@ -4,8 +4,9 @@ import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/db
-import gym_graphs/id
+import gym_graphs/id.{type Id}
 import gym_graphs/identity/email.{type Email}
+import gym_graphs/identity/session.{type AuthSession}
 import gym_graphs/identity/sql
 import pog
 
@@ -13,8 +14,8 @@ pub type Profile {
   Profile(name: Name, email_address: Email)
 }
 
-pub fn profile_for_session(db: pog.Connection, session_id: Int) {
-  sql.select_account_profile_by_auth_session(db, session_id)
+pub fn profile_for_session(db: pog.Connection, session_id: Id(AuthSession)) {
+  sql.select_account_profile_by_auth_session(db, id.to_int(session_id))
   |> result.map(db.extract_row)
   |> result.map(
     option.map(_, fn(row) {
@@ -33,10 +34,14 @@ pub type UpdateNameError {
 
 pub fn update_name(
   db: pog.Connection,
-  session_id: Int,
+  session_id: Id(AuthSession),
   name: Name,
 ) -> Result(Nil, UpdateNameError) {
-  sql.update_account_name_by_auth_session(db, session_id, name_to_string(name))
+  sql.update_account_name_by_auth_session(
+    db,
+    id.to_int(session_id),
+    name_to_string(name),
+  )
   |> result.map_error(UpdateNameDbError)
   |> result.map(db.extract_row)
   |> result.try(option.to_result(_, AuthSessionNotFound))

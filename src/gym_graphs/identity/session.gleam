@@ -15,6 +15,10 @@ pub const password_update_lifetime_seconds = 3600
 
 pub const account_deletion_lifetime_seconds = 3600
 
+pub type AuthSession {
+  AuthSession(id: Id(AuthSession), secret_hash: SessionSecretHash)
+}
+
 pub opaque type SessionSecret {
   SessionSecret(value: BitArray)
 }

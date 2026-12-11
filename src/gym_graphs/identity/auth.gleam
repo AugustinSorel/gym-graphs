@@ -5,7 +5,7 @@ import gym_graphs/db
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/account
 import gym_graphs/identity/email.{type Email}
-import gym_graphs/identity/session.{type SessionSecretHash}
+import gym_graphs/identity/session.{type AuthSession, AuthSession}
 import gym_graphs/identity/sql
 import pog
 
@@ -95,10 +95,6 @@ pub fn verify_token(db: pog.Connection, token: String) {
   )
 
   Ok(auth_session)
-}
-
-pub type AuthSession {
-  AuthSession(id: Id(AuthSession), secret_hash: SessionSecretHash)
 }
 
 fn map_auth_session(id: Int, secret_hash: BitArray) {

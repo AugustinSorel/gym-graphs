@@ -3,8 +3,8 @@ import gleam/result
 import gleam/string
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/id.{type Id}
-import gym_graphs/identity/auth.{type AuthSession}
 import gym_graphs/identity/password_update.{type PasswordUpdateSession}
+import gym_graphs/identity/session.{type AuthSession}
 import gym_graphs/web/cookies
 import gym_graphs/web/web
 import wisp.{type Request, type Response}

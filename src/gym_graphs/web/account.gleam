@@ -5,7 +5,7 @@ import gleam/string
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/account
-import gym_graphs/identity/auth.{type AuthSession}
+import gym_graphs/identity/session.{type AuthSession}
 import gym_graphs/web/account/form as account_form
 import gym_graphs/web/account/view
 import gym_graphs/web/cookies
@@ -13,7 +13,7 @@ import gym_graphs/web/web
 import wisp.{type Request}
 
 pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
-  case account.profile_for_session(ctx.db, id.to_int(auth_session_id)) {
+  case account.profile_for_session(ctx.db, auth_session_id) {
     Ok(option.Some(profile)) ->
       profile |> view.page() |> web.document_response(200)
     Ok(option.None) ->
@@ -30,7 +30,7 @@ pub fn view_edit_name_page(
   auth_session_id: Id(AuthSession),
   ctx: Ctx,
 ) {
-  case account.profile_for_session(ctx.db, id.to_int(auth_session_id)) {
+  case account.profile_for_session(ctx.db, auth_session_id) {
     Ok(option.Some(profile)) ->
       account_form.edit_name()
       |> form.add_values([#("name", account.name_to_string(profile.name))])
@@ -58,7 +58,7 @@ pub fn update_name(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     }),
   )
 
-  case account.update_name(ctx.db, id.to_int(auth_session_id), name) {
+  case account.update_name(ctx.db, auth_session_id, name) {
     Ok(Nil) -> web.redirect(req, "/account")
     Error(account.AuthSessionNotFound) ->
       web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)

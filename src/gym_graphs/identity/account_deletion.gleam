@@ -5,9 +5,10 @@ import gleam/time/timestamp.{type Timestamp}
 import gym_graphs/db
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/account
-import gym_graphs/identity/auth.{type AuthSession}
 import gym_graphs/identity/email.{type Email}
-import gym_graphs/identity/session.{type EncodedToken, type SessionSecretHash}
+import gym_graphs/identity/session.{
+  type AuthSession, type EncodedToken, type SessionSecretHash,
+}
 import gym_graphs/identity/sql
 import pog
 
