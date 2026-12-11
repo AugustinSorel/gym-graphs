@@ -1,8 +1,7 @@
-import gleam/float
 import gleam/http/response
 import gleam/list
 import gleam/result
-import gleam/time/duration
+import gym_graphs/identity/session
 import wisp.{type Request, type Response}
 
 pub type Session {
@@ -25,11 +24,11 @@ pub fn name(session: Session) {
 
 pub fn max_age(session: Session) {
   case session {
-    SignUp -> duration.hours(24) |> duration.to_seconds |> float.round
-    Auth -> duration.hours(24 * 7) |> duration.to_seconds |> float.round
-    PasswordReset -> duration.hours(1) |> duration.to_seconds |> float.round
-    PasswordUpdate -> duration.hours(1) |> duration.to_seconds |> float.round
-    AccountDeletion -> duration.hours(1) |> duration.to_seconds |> float.round
+    SignUp -> session.sign_up_lifetime_seconds
+    Auth -> session.auth_lifetime_seconds
+    PasswordReset -> session.password_reset_lifetime_seconds
+    PasswordUpdate -> session.password_update_lifetime_seconds
+    AccountDeletion -> session.account_deletion_lifetime_seconds
   }
 }
 

@@ -5,6 +5,16 @@ import gleam/result
 import gleam/string
 import gym_graphs/id.{type Id}
 
+pub const sign_up_lifetime_seconds = 86_400
+
+pub const auth_lifetime_seconds = 604_800
+
+pub const password_reset_lifetime_seconds = 3600
+
+pub const password_update_lifetime_seconds = 3600
+
+pub const account_deletion_lifetime_seconds = 3600
+
 pub opaque type SessionSecret {
   SessionSecret(value: BitArray)
 }

@@ -10,7 +10,6 @@ import gym_graphs/identity/mails
 import gym_graphs/identity/session.{type EncodedToken, type SessionSecretHash}
 import gym_graphs/identity/sql
 import gym_graphs/mail.{type Mailer}
-import gym_graphs/web/cookies
 import pog
 
 pub type StartError {
@@ -79,7 +78,7 @@ pub fn verify_token(db: pog.Connection, token: String) {
     sql.select_password_reset_session(
       db,
       id.to_int(id),
-      cookies.max_age(cookies.PasswordReset),
+      session.password_reset_lifetime_seconds,
     )
     |> result.map(db.extract_row)
     |> result.map_error(DbError)
@@ -127,7 +126,7 @@ pub fn verify_email_code(
   sql.verify_password_reset_session(
     db,
     id.to_int(reset_session.id),
-    cookies.max_age(cookies.PasswordReset),
+    session.password_reset_lifetime_seconds,
   )
   |> result.map(db.extract_row)
   |> result.map_error(VerifyEmailCodeDatabaseFailure)
@@ -157,7 +156,7 @@ pub fn set_password(
         tx,
         id.to_int(reset_session.id),
         session.secret_hash_to_bit_array(reset_session.secret_hash),
-        cookies.max_age(cookies.PasswordReset),
+        session.password_reset_lifetime_seconds,
       )
       |> result.map(db.extract_row)
       |> result.map_error(SetPasswordDatabaseFailure)

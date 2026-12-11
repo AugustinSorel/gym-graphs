@@ -11,7 +11,6 @@ import gym_graphs/identity/mails
 import gym_graphs/identity/session.{type EncodedToken, type SessionSecretHash}
 import gym_graphs/identity/sql
 import gym_graphs/mail.{type Mailer}
-import gym_graphs/web/cookies
 import pog
 
 pub type StartError {
@@ -77,7 +76,7 @@ pub fn verify_email(
     id.to_int(sign_up_session.id),
     session.secret_hash_to_bit_array(sign_up_session.secret_hash),
     email_verification_code.to_string(sign_up_session.code),
-    cookies.max_age(cookies.SignUp),
+    session.sign_up_lifetime_seconds,
   )
   |> result.map(db.extract_row)
   |> result.map_error(VerifyEmailDatabaseFailure)
@@ -121,7 +120,7 @@ pub fn set_password(
         name,
         id.to_int(sign_up_session.id),
         session.secret_hash_to_bit_array(sign_up_session.secret_hash),
-        cookies.max_age(cookies.SignUp),
+        session.sign_up_lifetime_seconds,
       )
       |> result.map(db.extract_row)
       |> result.map_error(SetPasswordDatabaseFailure)
@@ -173,7 +172,7 @@ pub fn verify_token(db: pog.Connection, token: String) {
     sql.select_sign_up_session(
       db,
       id.to_int(id),
-      cookies.max_age(cookies.SignUp),
+      session.sign_up_lifetime_seconds,
     )
     |> result.map(db.extract_row)
     |> result.map_error(DbError)

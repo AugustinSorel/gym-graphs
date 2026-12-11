@@ -9,7 +9,6 @@ import gym_graphs/identity/auth.{type AuthSession}
 import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/session.{type EncodedToken, type SessionSecretHash}
 import gym_graphs/identity/sql
-import gym_graphs/web/cookies
 import pog
 
 pub type StartError {
@@ -40,7 +39,7 @@ pub fn start(
       db,
       id.to_int(auth_session_id),
       secret_hash,
-      cookies.max_age(cookies.Auth),
+      session.auth_lifetime_seconds,
     )
     |> result.map_error(DatabaseError)
     |> result.map(db.extract_row)
@@ -72,7 +71,7 @@ pub fn verify_token(
       db,
       id.to_int(deletion_id),
       id.to_int(auth_session_id),
-      cookies.max_age(cookies.AccountDeletion),
+      session.account_deletion_lifetime_seconds,
     )
     |> result.map(db.extract_row)
     |> result.map_error(DbError)
@@ -131,8 +130,8 @@ pub fn verify_password(
     id.to_int(deletion_session.auth_session_id),
     session.secret_hash_to_bit_array(deletion_session.secret_hash),
     account.password_hash_to_string(user.password_hash),
-    cookies.max_age(cookies.AccountDeletion),
-    cookies.max_age(cookies.Auth),
+    session.account_deletion_lifetime_seconds,
+    session.auth_lifetime_seconds,
   )
   |> result.map_error(VerifyPasswordDatabaseFailure)
   |> result.map(db.extract_row)
@@ -154,8 +153,8 @@ pub fn confirm(
     id.to_int(deletion_session.id),
     id.to_int(deletion_session.auth_session_id),
     session.secret_hash_to_bit_array(deletion_session.secret_hash),
-    cookies.max_age(cookies.AccountDeletion),
-    cookies.max_age(cookies.Auth),
+    session.account_deletion_lifetime_seconds,
+    session.auth_lifetime_seconds,
   )
   |> result.map_error(ConfirmDatabaseFailure)
   |> result.map(db.extract_row)
