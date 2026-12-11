@@ -1,6 +1,7 @@
 import gleam/http.{Get, Patch, Post}
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/web/account
+import gym_graphs/web/account_deletion
 import gym_graphs/web/auth
 import gym_graphs/web/layout
 import gym_graphs/web/middleware
@@ -103,6 +104,11 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     Post, ["update-password", "set-new-password"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       password_update.set_password(req, auth_session.id, ctx)
+    }
+
+    Post, ["delete-account"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      account_deletion.start(req, auth_session.id, ctx)
     }
 
     Post, ["sign-out"] -> {

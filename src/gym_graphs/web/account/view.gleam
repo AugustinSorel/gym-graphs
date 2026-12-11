@@ -146,35 +146,52 @@ pub fn page(profile: Profile) -> Element(a) {
             ],
             [html.text("danger zone")],
           ),
-          html.div(
-            [
-              attribute.class(
-                "grid grid-cols-1 gap-3 py-7 border-b-2 border-dotted border-outline/50",
-              ),
-            ],
-            [
-              html.div([attribute.class("space-y-1")], [
-                html.p([attribute.class("text-outline text-sm")], [
-                  html.text("remove account"),
-                ]),
-                html.p([attribute.class("text-balance")], [
-                  html.text("remove your account from all of our servers."),
-                ]),
-              ]),
-              ui.button(
-                ui.ButtonDestroy,
-                [
-                  attribute.type_("button"),
-                  attribute.class("w-auto justify-self-end"),
-                ],
-                [html.text("delete account")],
-              ),
-            ],
-          ),
+          delete_account_row(option.None),
         ]),
       ],
     ),
   ])
+}
+
+pub fn delete_account_row(error: option.Option(String)) -> Element(a) {
+  html.div(
+    [
+      attribute.class(
+        "grid grid-cols-1 gap-3 py-7 border-b-2 border-dotted border-outline/50",
+      ),
+    ],
+    [
+      html.div([attribute.class("space-y-1")], [
+        html.p([attribute.class("text-outline text-sm")], [
+          html.text("remove account"),
+        ]),
+        html.p([attribute.class("text-balance")], [
+          html.text("remove your account from all of our servers."),
+        ]),
+      ]),
+      ui.button(
+        ui.ButtonDestroy,
+        [
+          attribute.type_("button"),
+          attribute.class("w-auto justify-self-end"),
+          attribute.attribute("hx-post", "/delete-account"),
+          attribute.attribute("hx-disable", "this"),
+          attribute.attribute("hx-indicator", "this"),
+          attribute.attribute("hx-target", "closest div"),
+          attribute.attribute("hx-swap", "outerHTML"),
+        ],
+        [html.text("delete account"), ui.spinner()],
+      ),
+      case error {
+        option.Some(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(html.text("Could not start account deletion")),
+            ui.alert_description([], html.text(message)),
+          ])
+        option.None -> element.none()
+      },
+    ],
+  )
 }
 
 pub fn update_password_row(error: option.Option(String)) -> Element(a) {
