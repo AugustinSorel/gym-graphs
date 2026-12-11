@@ -28,6 +28,19 @@ pub fn view_verify_password_page(
   |> web.document_response(200)
 }
 
+pub fn view_confirm_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) -> Response {
+  use _ <- guard.require_verified(req, auth_session_id, ctx)
+
+  account_deletion_form.confirm()
+  |> view.confirm_form()
+  |> view.confirm_page()
+  |> web.document_response(200)
+}
+
 pub fn start(
   req: Request,
   auth_session_id: Id(AuthSession),

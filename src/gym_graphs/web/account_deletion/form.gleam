@@ -11,3 +11,11 @@ pub fn verify_password() -> Form(VerifyPasswordForm) {
     form.success(VerifyPasswordForm(password:))
   })
 }
+
+pub type ConfirmForm {
+  ConfirmForm
+}
+
+pub fn confirm() -> Form(ConfirmForm) {
+  form.new(form.success(ConfirmForm))
+}
