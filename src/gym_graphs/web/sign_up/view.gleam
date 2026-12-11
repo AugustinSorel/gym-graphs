@@ -109,6 +109,8 @@ pub fn register_form(form: Form(StartForm)) -> Element(a) {
 
   html.form(
     [
+      attribute.method("post"),
+      attribute.action("/sign-up"),
       attribute.attribute("hx-post", "/sign-up"),
       attribute.attribute("hx-disable", "find button[type='submit']"),
       attribute.attribute("hx-indicator", "find button[type='submit']"),
@@ -187,6 +189,8 @@ pub fn verify_email_form(
 
   html.form(
     [
+      attribute.method("post"),
+      attribute.action("/sign-up/verify-email-address"),
       attribute.attribute("hx-post", "/sign-up/verify-email-address"),
       attribute.attribute("hx-disable", "find button[type='submit']"),
       attribute.attribute("hx-indicator", "find button[type='submit']"),
@@ -294,6 +298,8 @@ pub fn set_password_form(form: Form(SetPasswordForm)) -> Element(a) {
 
   html.form(
     [
+      attribute.method("post"),
+      attribute.action("/sign-up/set-password"),
       attribute.attribute("hx-post", "/sign-up/set-password"),
       attribute.attribute("hx-disable", "find button[type='submit']"),
       attribute.attribute("hx-indicator", "find button[type='submit']"),

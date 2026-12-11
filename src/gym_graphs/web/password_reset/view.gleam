@@ -108,6 +108,8 @@ pub fn start_form(form: Form(StartForm)) -> Element(a) {
 
   html.form(
     [
+      attribute.method("post"),
+      attribute.action("/reset-password"),
       attribute.attribute("hx-post", "/reset-password"),
       attribute.attribute("hx-disable", "find button[type='submit']"),
       attribute.attribute("hx-indicator", "find button[type='submit']"),
@@ -169,6 +171,8 @@ pub fn verify_email_code_form(form: Form(VerifyEmailCodeForm)) -> Element(a) {
 
   html.form(
     [
+      attribute.method("post"),
+      attribute.action("/reset-password/verify-email-code"),
       attribute.attribute("hx-post", "/reset-password/verify-email-code"),
       attribute.attribute("hx-disable", "find button[type='submit']"),
       attribute.attribute("hx-indicator", "find button[type='submit']"),
@@ -247,6 +251,8 @@ pub fn set_password_form(form: Form(SetPasswordForm)) -> Element(a) {
 
   html.form(
     [
+      attribute.method("post"),
+      attribute.action("/reset-password/set-new-password"),
       attribute.attribute("hx-post", "/reset-password/set-new-password"),
       attribute.attribute("hx-disable", "find button[type='submit']"),
       attribute.attribute("hx-indicator", "find button[type='submit']"),
