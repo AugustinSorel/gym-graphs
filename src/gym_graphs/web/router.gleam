@@ -3,14 +3,10 @@ import gym_graphs/ctx.{type Ctx}
 import gym_graphs/web/account
 import gym_graphs/web/account_deletion
 import gym_graphs/web/auth
-import gym_graphs/web/layout
 import gym_graphs/web/middleware
 import gym_graphs/web/password_reset
 import gym_graphs/web/password_update
 import gym_graphs/web/sign_up
-import gym_graphs/web/web
-import lustre/attribute
-import lustre/element/html
 import wisp.{type Request}
 
 pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
@@ -59,18 +55,27 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       auth.sign_in(req, ctx)
     }
 
-    Get, ["reset-password"] -> password_reset.view_start_page()
-    Post, ["reset-password"] -> password_reset.start(req, ctx)
-    Get, ["reset-password", "verify-email-code"] ->
+    Get, ["reset-password"] -> {
+      password_reset.view_start_page()
+    }
+    Post, ["reset-password"] -> {
+      password_reset.start(req, ctx)
+    }
+    Get, ["reset-password", "verify-email-code"] -> {
       password_reset.view_verify_email_code_page(req, ctx)
-    Post, ["reset-password", "verify-email-code"] ->
+    }
+    Post, ["reset-password", "verify-email-code"] -> {
       password_reset.verify_email_code(req, ctx)
-    Post, ["reset-password", "verify-email-code", "cancel"] ->
+    }
+    Post, ["reset-password", "verify-email-code", "cancel"] -> {
       password_reset.cancel(req, ctx)
-    Get, ["reset-password", "set-new-password"] ->
+    }
+    Get, ["reset-password", "set-new-password"] -> {
       password_reset.view_set_password_page(req, ctx)
-    Post, ["reset-password", "set-new-password"] ->
+    }
+    Post, ["reset-password", "set-new-password"] -> {
       password_reset.set_password(req, ctx)
+    }
 
     Get, ["account"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
@@ -138,19 +143,6 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     Post, ["sign-out"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       auth.sign_out(req, auth_session.id, ctx)
-    }
-
-    Get, [] -> {
-      use _ <- middleware.require_auth(req, ctx)
-
-      web.document_response(
-        layout.document([
-          html.button([attribute.attribute("hx-post", "/sign-out")], [
-            html.text("sign-out"),
-          ]),
-        ]),
-        200,
-      )
     }
 
     _, _ -> wisp.not_found()
