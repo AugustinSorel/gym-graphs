@@ -16,7 +16,11 @@ pub fn document(children: List(Element(a))) -> Element(a) {
       ]),
       html.script(
         [
-          attribute.src("https://cdn.jsdelivr.net/npm/htmx.org@4.0.0-beta5"),
+          attribute.src("https://cdn.jsdelivr.net/npm/htmx.org@4.0.2"),
+          attribute.integrity(
+            "sha384-6NzMyCdh08UZ4b4M17SJJKQLdDijx4z2IqqKLKD0Q/PzCFQLpFuk3konY0WgqbTy",
+          ),
+          attribute.crossorigin("anonymous"),
         ],
         "",
       ),
