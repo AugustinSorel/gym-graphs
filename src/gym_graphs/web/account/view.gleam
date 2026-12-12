@@ -149,6 +149,48 @@ pub fn page(profile: Profile) -> Element(a) {
                 "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
               ),
             ],
+            [html.text("tags")],
+          ),
+          html.div(
+            [
+              attribute.class(
+                "py-12 border-b-2 border-dotted border-outline/50 gap-5 flex flex-col items-center text-center",
+              ),
+            ],
+            [
+              html.span(
+                [
+                  attribute.aria_hidden(True),
+                  attribute.class(
+                    "bg-surface-container rounded-md size-12 flex items-center justify-center text-2xl text-outline",
+                  ),
+                ],
+                [html.text("0")],
+              ),
+              html.h3([attribute.class("uppercase font-semibold")], [
+                html.text("no tags yet"),
+              ]),
+              html.p(
+                [attribute.class("text-balance text-outline text-sm max-w-sm")],
+                [
+                  html.text(
+                    "Add your first tag and start sorting your exercises",
+                  ),
+                ],
+              ),
+              ui.link([attribute.href("/tags/new")], [
+                html.text("+ add tag"),
+              ]),
+            ],
+          ),
+        ]),
+        html.section([], [
+          html.h2(
+            [
+              attribute.class(
+                "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+              ),
+            ],
             [html.text("danger zone")],
           ),
           delete_account_row(option.None),
