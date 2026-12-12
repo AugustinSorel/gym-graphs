@@ -14,6 +14,30 @@ pub type Profile {
   Profile(name: Name, email_address: Email)
 }
 
+pub type Details {
+  Details(profile: Profile, tags: List(String))
+}
+
+pub type AccountError {
+  AuthSessionNotFound
+  AccountDbError(pog.QueryError)
+}
+
+pub fn details_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+) -> Result(Details, AccountError) {
+  use profile <- result.try(
+    profile_for_session(db, session_id)
+    |> result.map_error(AccountDbError)
+    |> result.try(option.to_result(_, AuthSessionNotFound)),
+  )
+  use tags <- result.try(
+    tags_for_session(db, session_id) |> result.map_error(AccountDbError),
+  )
+  Ok(Details(profile, tags))
+}
+
 pub fn profile_for_session(db: pog.Connection, session_id: Id(AuthSession)) {
   sql.select_account_profile_by_auth_session(db, id.to_int(session_id))
   |> result.map(db.extract_row)
@@ -27,22 +51,25 @@ pub fn profile_for_session(db: pog.Connection, session_id: Id(AuthSession)) {
   )
 }
 
-pub type UpdateNameError {
-  AuthSessionNotFound
-  UpdateNameDbError(pog.QueryError)
+fn tags_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+) -> Result(List(String), pog.QueryError) {
+  sql.select_account_tags_by_auth_session(db, id.to_int(session_id))
+  |> result.map(fn(returned) { list.map(returned.rows, fn(row) { row.name }) })
 }
 
 pub fn update_name(
   db: pog.Connection,
   session_id: Id(AuthSession),
   name: Name,
-) -> Result(Nil, UpdateNameError) {
+) -> Result(Nil, AccountError) {
   sql.update_account_name_by_auth_session(
     db,
     id.to_int(session_id),
     name_to_string(name),
   )
-  |> result.map_error(UpdateNameDbError)
+  |> result.map_error(AccountDbError)
   |> result.map(db.extract_row)
   |> result.try(option.to_result(_, AuthSessionNotFound))
   |> result.replace(Nil)

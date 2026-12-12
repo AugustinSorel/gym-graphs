@@ -13,12 +13,12 @@ import gym_graphs/web/web
 import wisp.{type Request}
 
 pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
-  case account.profile_for_session(ctx.db, auth_session_id) {
-    Ok(option.Some(profile)) ->
-      profile |> view.page() |> web.document_response(200)
-    Ok(option.None) ->
+  case account.details_for_session(ctx.db, auth_session_id) {
+    Ok(details) ->
+      view.page(details.profile, details.tags) |> web.document_response(200)
+    Error(account.AuthSessionNotFound) ->
       web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
-    Error(error) -> {
+    Error(account.AccountDbError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
     }
@@ -62,7 +62,7 @@ pub fn update_name(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     Ok(Nil) -> web.redirect(req, "/account")
     Error(account.AuthSessionNotFound) ->
       web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
-    Error(account.UpdateNameDbError(error)) -> {
+    Error(account.AccountDbError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       raw_form
       |> form.add_error("root", form.CustomError("Please try again."))

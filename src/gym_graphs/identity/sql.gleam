@@ -984,6 +984,43 @@ where s.id = $1;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_account_tags_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_account_tags_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectAccountTagsByAuthSessionRow {
+  SelectAccountTagsByAuthSessionRow(name: String)
+}
+
+/// Runs the `select_account_tags_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/select_account_tags_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_account_tags_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+) -> Result(pog.Returned(SelectAccountTagsByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use name <- decode.field(0, decode.string)
+    decode.success(SelectAccountTagsByAuthSessionRow(name:))
+  }
+
+  "select t.name
+from tags t
+join auth_sessions s on s.user_id = t.user_id
+where s.id = $1
+order by t.name, t.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_auth_session` query
 /// defined in `./src/gym_graphs/identity/sql/select_auth_session.sql`.
 ///

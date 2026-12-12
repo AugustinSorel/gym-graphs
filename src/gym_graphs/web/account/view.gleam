@@ -1,5 +1,6 @@
 import formal/form.{type Form}
 import gleam/bool
+import gleam/int
 import gleam/list
 import gleam/option
 import gleam/result
@@ -12,7 +13,7 @@ import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
 
-pub fn page(profile: Profile) -> Element(a) {
+pub fn page(profile: Profile, tags: List(String)) -> Element(a) {
   let name = account.name_to_string(profile.name)
   let email_address = email.to_string(profile.email_address)
 
@@ -151,38 +152,7 @@ pub fn page(profile: Profile) -> Element(a) {
             ],
             [html.text("tags")],
           ),
-          html.div(
-            [
-              attribute.class(
-                "py-12 border-b-2 border-dotted border-outline/50 gap-5 flex flex-col items-center text-center",
-              ),
-            ],
-            [
-              html.span(
-                [
-                  attribute.aria_hidden(True),
-                  attribute.class(
-                    "bg-surface-container rounded-md size-12 flex items-center justify-center text-2xl text-outline",
-                  ),
-                ],
-                [html.text("0")],
-              ),
-              html.h3([attribute.class("uppercase font-semibold")], [
-                html.text("no tags yet"),
-              ]),
-              html.p(
-                [attribute.class("text-balance text-outline text-sm max-w-sm")],
-                [
-                  html.text(
-                    "Add your first tag and start sorting your exercises",
-                  ),
-                ],
-              ),
-              ui.link([attribute.href("/tags/new")], [
-                html.text("+ add tag"),
-              ]),
-            ],
-          ),
+          tags_section(tags),
         ]),
         html.section([], [
           html.h2(
@@ -198,6 +168,70 @@ pub fn page(profile: Profile) -> Element(a) {
       ],
     ),
   ])
+}
+
+pub fn tags_section(tags: List(String)) -> Element(a) {
+  case tags {
+    [] ->
+      html.div(
+        [
+          attribute.class(
+            "py-12 border-b-2 border-dotted border-outline/50 gap-5 flex flex-col items-center text-center",
+          ),
+        ],
+        [
+          html.span(
+            [
+              attribute.aria_hidden(True),
+              attribute.class(
+                "bg-surface-container rounded-md size-12 flex items-center justify-center text-2xl text-outline",
+              ),
+            ],
+            [html.text("0")],
+          ),
+          html.h3([attribute.class("uppercase font-semibold")], [
+            html.text("no tags yet"),
+          ]),
+          html.p(
+            [attribute.class("text-balance text-outline text-sm max-w-sm")],
+            [
+              html.text("Add your first tag and start sorting your exercises"),
+            ],
+          ),
+          ui.link([attribute.href("/tags/new")], [
+            html.text("+ add tag"),
+          ]),
+        ],
+      )
+    _ ->
+      element.fragment([
+        html.header(
+          [attribute.class("pt-7 pb-3 flex items-center justify-between")],
+          [
+            html.span([attribute.class("text-outline text-sm")], [
+              html.text("tags (" <> int.to_string(list.length(tags)) <> ")"),
+            ]),
+            ui.link([attribute.href("/tags/new")], [html.text("+ add")]),
+          ],
+        ),
+        html.ol(
+          [
+            attribute.id("tags-list"),
+            attribute.class("list-decimal list-inside"),
+          ],
+          list.map(tags, fn(name) {
+            html.li(
+              [
+                attribute.class(
+                  "border-b-2 border-dotted border-outline/50 py-3 break-all marker:text-outline marker:text-sm",
+                ),
+              ],
+              [html.text(name)],
+            )
+          }),
+        ),
+      ])
+  }
 }
 
 pub fn delete_account_row(error: option.Option(String)) -> Element(a) {
