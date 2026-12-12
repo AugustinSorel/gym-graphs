@@ -6,10 +6,11 @@ import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/id
-import gym_graphs/identity/account.{type Name, type Profile, type Tag}
+import gym_graphs/identity/account.{type Name, type Profile}
 import gym_graphs/identity/email
 import gym_graphs/web/layout
 import gym_graphs/web/ui
+import gym_graphs/workout/tag.{type Tag}
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html

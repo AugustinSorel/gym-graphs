@@ -10,15 +10,26 @@ import gym_graphs/web/account/form as account_form
 import gym_graphs/web/account/view
 import gym_graphs/web/cookies
 import gym_graphs/web/web
+import gym_graphs/workout/tag
 import wisp.{type Request}
 
 pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
-  case account.details_for_session(ctx.db, auth_session_id) {
-    Ok(details) ->
-      view.page(details.profile, details.tags) |> web.document_response(200)
-    Error(account.AuthSessionNotFound) ->
+  let res = {
+    use profile <- result.try({
+      account.profile_for_session(ctx.db, auth_session_id)
+    })
+
+    use tags <- result.try(tag.for_session(ctx.db, auth_session_id))
+
+    Ok(#(profile, tags))
+  }
+
+  case res {
+    Ok(#(option.Some(profile), tags)) ->
+      view.page(profile, tags) |> web.document_response(200)
+    Ok(#(option.None, _)) ->
       web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
-    Error(account.AccountDbError(error)) -> {
+    Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
     }

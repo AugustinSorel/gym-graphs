@@ -95,6 +95,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use _auth_session <- middleware.require_auth(req, ctx)
       tag.view_create_page()
     }
+    Post, ["tags", "new"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      tag.create(req, auth_session.id, ctx)
+    }
 
     Post, ["update-password"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
