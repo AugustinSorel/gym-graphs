@@ -15,7 +15,11 @@ pub type Profile {
 }
 
 pub type Details {
-  Details(profile: Profile, tags: List(String))
+  Details(profile: Profile, tags: List(Tag))
+}
+
+pub type Tag {
+  Tag(id: Id(Tag), name: String)
 }
 
 pub type AccountError {
@@ -54,9 +58,11 @@ pub fn profile_for_session(db: pog.Connection, session_id: Id(AuthSession)) {
 fn tags_for_session(
   db: pog.Connection,
   session_id: Id(AuthSession),
-) -> Result(List(String), pog.QueryError) {
+) -> Result(List(Tag), pog.QueryError) {
   sql.select_account_tags_by_auth_session(db, id.to_int(session_id))
-  |> result.map(fn(returned) { list.map(returned.rows, fn(row) { row.name }) })
+  |> result.map(fn(returned) {
+    list.map(returned.rows, fn(row) { Tag(id.from_int(row.id), row.name) })
+  })
 }
 
 pub fn update_name(

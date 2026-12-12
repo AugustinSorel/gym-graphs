@@ -5,7 +5,8 @@ import gleam/list
 import gleam/option
 import gleam/result
 import gleam/string
-import gym_graphs/identity/account.{type Name, type Profile}
+import gym_graphs/id
+import gym_graphs/identity/account.{type Name, type Profile, type Tag}
 import gym_graphs/identity/email
 import gym_graphs/web/layout
 import gym_graphs/web/ui
@@ -13,7 +14,7 @@ import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
 
-pub fn page(profile: Profile, tags: List(String)) -> Element(a) {
+pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
   let name = account.name_to_string(profile.name)
   let email_address = email.to_string(profile.email_address)
 
@@ -170,7 +171,7 @@ pub fn page(profile: Profile, tags: List(String)) -> Element(a) {
   ])
 }
 
-pub fn tags_section(tags: List(String)) -> Element(a) {
+pub fn tags_section(tags: List(Tag)) -> Element(a) {
   case tags {
     [] ->
       html.div(
@@ -217,21 +218,74 @@ pub fn tags_section(tags: List(String)) -> Element(a) {
         html.ol(
           [
             attribute.id("tags-list"),
-            attribute.class("list-decimal list-inside"),
+            attribute.class("list-none [counter-reset:tags-list]"),
           ],
-          list.map(tags, fn(name) {
-            html.li(
-              [
-                attribute.class(
-                  "border-b-2 border-dotted border-outline/50 py-3 break-all marker:text-outline marker:text-sm",
-                ),
-              ],
-              [html.text(name)],
-            )
-          }),
+          list.map(tags, tag_item),
         ),
       ])
   }
+}
+
+fn tag_item(tag: Tag) -> Element(a) {
+  let tag_id = int.to_string(id.to_int(tag.id))
+  let popover_id = "tag-menu-" <> tag_id
+  let anchor_name = "--tag-anchor-" <> tag_id
+
+  html.li(
+    [
+      attribute.class(
+        "border-b-2 border-dotted border-outline/50 py-3 [counter-increment:tags-list] grid grid-cols-[auto_1fr_auto] items-center gap-2 before:content-[counter(tags-list)_'.'] before:text-outline before:text-sm",
+      ),
+    ],
+    [
+      html.span([attribute.class("min-w-0 break-all")], [html.text(tag.name)]),
+      ui.button(
+        ui.ButtonGhost,
+        [
+          attribute.type_("button"),
+          attribute.class("size-10 text-outline"),
+          attribute.popovertarget(popover_id),
+          attribute.aria_label("Tag options"),
+          attribute.style("anchor-name", anchor_name),
+        ],
+        [html.text("\u{22ee}")],
+      ),
+      html.div(
+        [
+          attribute.id(popover_id),
+          attribute.popover(""),
+          attribute.class(
+            "m-0 mt-0.5 bg-surface-container-low border-2 shadow-lg min-w-28 open:flex flex-col text-center text-sm",
+          ),
+          attribute.styles([
+            #("position-anchor", anchor_name),
+            #("position-area", "bottom span-right"),
+            #("position-try-fallbacks", "flip-block"),
+          ]),
+        ],
+        [
+          html.a(
+            [
+              attribute.href("/tags/" <> tag_id <> "/name"),
+              attribute.class(
+                "underline py-2 font-semibold hover:bg-surface-container-high focus-visible:bg-surface-container-highest hover:outline-2 focus-visible:outline-2 outline-on-surface",
+              ),
+            ],
+            [html.text("rename")],
+          ),
+          html.a(
+            [
+              attribute.href("/tags/" <> tag_id <> "/confirm-delete"),
+              attribute.class(
+                "text-error underline py-2 font-semibold hover:bg-error-container/20 focus-visible:bg-error-container/20 hover:outline-2 focus-visible:outline-2 outline-on-surface",
+              ),
+            ],
+            [html.text("remove")],
+          ),
+        ],
+      ),
+    ],
+  )
 }
 
 pub fn delete_account_row(error: option.Option(String)) -> Element(a) {

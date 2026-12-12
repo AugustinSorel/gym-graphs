@@ -991,7 +991,7 @@ where s.id = $1;
 /// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
 ///
 pub type SelectAccountTagsByAuthSessionRow {
-  SelectAccountTagsByAuthSessionRow(name: String)
+  SelectAccountTagsByAuthSessionRow(id: Int, name: String)
 }
 
 /// Runs the `select_account_tags_by_auth_session` query
@@ -1005,11 +1005,12 @@ pub fn select_account_tags_by_auth_session(
   s_id: Int,
 ) -> Result(pog.Returned(SelectAccountTagsByAuthSessionRow), pog.QueryError) {
   let decoder = {
-    use name <- decode.field(0, decode.string)
-    decode.success(SelectAccountTagsByAuthSessionRow(name:))
+    use id <- decode.field(0, decode.int)
+    use name <- decode.field(1, decode.string)
+    decode.success(SelectAccountTagsByAuthSessionRow(id:, name:))
   }
 
-  "select t.name
+  "select t.id, t.name
 from tags t
 join auth_sessions s on s.user_id = t.user_id
 where s.id = $1
