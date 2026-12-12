@@ -7,6 +7,7 @@ import gym_graphs/web/middleware
 import gym_graphs/web/password_reset
 import gym_graphs/web/password_update
 import gym_graphs/web/sign_up
+import gym_graphs/web/tag
 import wisp.{type Request}
 
 pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
@@ -88,6 +89,11 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     Patch, ["account", "name"] | Post, ["account", "name"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       account.update_name(req, auth_session.id, ctx)
+    }
+
+    Get, ["tags", "new"] -> {
+      use _auth_session <- middleware.require_auth(req, ctx)
+      tag.view_create_page()
     }
 
     Post, ["update-password"] -> {
