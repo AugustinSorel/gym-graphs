@@ -21,6 +21,23 @@ pub fn for_session(
   })
 }
 
+pub type GetTagError {
+  TagNotFound
+  GetTagDbError(pog.QueryError)
+}
+
+pub fn get_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  tag_id: Id(Tag),
+) -> Result(Tag, GetTagError) {
+  sql.select_tag_by_auth_session(db, id.to_int(session_id), id.to_int(tag_id))
+  |> result.map_error(GetTagDbError)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, TagNotFound))
+  |> result.map(fn(row) { Tag(id.from_int(row.id), row.name) })
+}
+
 pub type CreateTagError {
   CreateTagSessionNotFound
   TagNameAlreadyExists
