@@ -1,4 +1,4 @@
-import gleam/http.{Get, Patch, Post}
+import gleam/http.{Delete, Get, Patch, Post}
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/web/account
 import gym_graphs/web/account_deletion
@@ -110,6 +110,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     Get, ["tags", tag_id, "confirm-delete"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       tag.view_confirm_delete_page(req, auth_session.id, tag_id, ctx)
+    }
+    Delete, ["tags", tag_id] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      tag.delete(req, auth_session.id, tag_id, ctx)
     }
 
     Post, ["update-password"] -> {

@@ -55,6 +55,44 @@ from owner;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `delete_tag_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/delete_tag_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type DeleteTagByAuthSessionRow {
+  DeleteTagByAuthSessionRow(id: Int)
+}
+
+/// Runs the `delete_tag_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/delete_tag_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn delete_tag_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  t_id: Int,
+) -> Result(pog.Returned(DeleteTagByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(DeleteTagByAuthSessionRow(id:))
+  }
+
+  "delete from tags t
+using auth_sessions s
+where s.id = $1 and s.user_id = t.user_id and t.id = $2
+returning t.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(t_id))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_tag_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/select_tag_by_auth_session.sql`.
 ///

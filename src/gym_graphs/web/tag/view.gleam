@@ -2,6 +2,7 @@ import formal/form.{type Form}
 import gleam/bool
 import gleam/int
 import gleam/list
+import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/id.{type Id}
@@ -117,7 +118,10 @@ pub fn edit_name_form(form: Form(String), tag_id: Id(Tag)) -> Element(a) {
   )
 }
 
-pub fn confirm_delete_form(tag: Tag) -> Element(a) {
+pub fn confirm_delete_form(
+  tag: Tag,
+  error: option.Option(String),
+) -> Element(a) {
   let path = "/tags/" <> int.to_string(id.to_int(tag.id))
 
   html.form(
@@ -145,6 +149,14 @@ pub fn confirm_delete_form(tag: Tag) -> Element(a) {
         html.text("yes, remove tag"),
         ui.spinner(),
       ]),
+      case error {
+        option.Some(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(html.text("Could not remove your tag")),
+            ui.alert_description([], html.text(message)),
+          ])
+        option.None -> element.none()
+      },
       ui.link([attribute.href("/account"), attribute.class("ml-auto")], [
         html.text("cancel"),
       ]),

@@ -68,6 +68,23 @@ pub fn rename(
   |> result.replace(Nil)
 }
 
+pub type DeleteTagError {
+  DeleteTagNotFound
+  DeleteTagDbError(pog.QueryError)
+}
+
+pub fn delete(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  tag_id: Id(Tag),
+) -> Result(Nil, DeleteTagError) {
+  sql.delete_tag_by_auth_session(db, id.to_int(session_id), id.to_int(tag_id))
+  |> result.map_error(DeleteTagDbError)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, DeleteTagNotFound))
+  |> result.replace(Nil)
+}
+
 pub type CreateTagError {
   CreateTagSessionNotFound
   TagNameAlreadyExists
