@@ -49,6 +49,53 @@ pub fn view_edit_name_page(
   }
 }
 
+pub fn rename(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  raw_tag_id: String,
+  ctx: Ctx,
+) {
+  use tag_id <- web.require_ok(
+    int.parse(raw_tag_id)
+    |> result.map(id.from_int)
+    |> result.map_error(fn(_) {
+      view.tag_not_found_page() |> web.document_response(404)
+    }),
+  )
+  use formdata <- wisp.require_form(req)
+
+  let raw_form = tag_form.create() |> form.add_values(formdata.values)
+  use name <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form
+      |> view.edit_name_form(tag_id)
+      |> web.html_response(422)
+    }),
+  )
+
+  case tag.rename(ctx.db, auth_session_id, tag_id, name) {
+    Ok(Nil) -> web.redirect(req, "/account")
+    Error(tag.RenameTagNotFound) ->
+      view.tag_not_found_page() |> web.document_response(404)
+    Error(tag.RenameTagNameAlreadyExists) ->
+      raw_form
+      |> form.add_error(
+        "name",
+        form.CustomError("A tag with this name already exists."),
+      )
+      |> view.edit_name_form(tag_id)
+      |> web.html_response(422)
+    Error(tag.RenameTagDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Please try again."))
+      |> view.edit_name_form(tag_id)
+      |> web.html_response(500)
+    }
+  }
+}
+
 pub fn create(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
   use formdata <- wisp.require_form(req)
 

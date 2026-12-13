@@ -131,3 +131,44 @@ order by t.name, t.id;
   |> pog.returning(decoder)
   |> pog.execute(db)
 }
+
+/// A row you get from running the `update_tag_name_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/update_tag_name_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type UpdateTagNameByAuthSessionRow {
+  UpdateTagNameByAuthSessionRow(id: Int)
+}
+
+/// Runs the `update_tag_name_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/update_tag_name_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn update_tag_name_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  t_id: Int,
+  name: String,
+) -> Result(pog.Returned(UpdateTagNameByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(UpdateTagNameByAuthSessionRow(id:))
+  }
+
+  "update tags t
+set name = $3
+from auth_sessions s
+where s.id = $1 and s.user_id = t.user_id and t.id = $2
+returning t.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(t_id))
+  |> pog.parameter(pog.text(name))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
