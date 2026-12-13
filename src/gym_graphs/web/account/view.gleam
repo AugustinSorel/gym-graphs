@@ -259,7 +259,7 @@ fn one_rep_max_algorithm_row(algorithm: OneRepMaxAlgorithm) -> Element(a) {
           ],
           [],
         ),
-        html.figcaption([attribute.class("text-sm text-outline")], [
+        html.figcaption([attribute.class("text-sm text-outline sr-only")], [
           html.text("Formula comparison using sample sets."),
         ]),
       ]),
