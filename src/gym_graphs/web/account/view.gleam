@@ -77,7 +77,7 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
             html.div(
               [
                 attribute.class(
-                  "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-x-3 gap-y-1 py-7 border-b-2 border-dotted border-outline/50",
+                  "grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-x-3 gap-y-1 py-7 border-b-2 border-dotted border-outline/50",
                 ),
               ],
               [
@@ -85,7 +85,7 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
                   html.text("name"),
                 ]),
                 html.dd(
-                  [attribute.class("capitalize break-all sm:col-start-1")],
+                  [attribute.class("capitalize break-all lg:col-start-1")],
                   [
                     html.text(name),
                   ],
@@ -93,7 +93,7 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
                 html.dd(
                   [
                     attribute.class(
-                      "mt-2 justify-self-end sm:col-start-2 sm:row-start-1 sm:row-span-2 sm:self-center sm:mt-0",
+                      "mt-2 justify-self-end lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center lg:mt-0",
                     ),
                   ],
                   [
@@ -119,7 +119,7 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
           html.div(
             [
               attribute.class(
-                "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+                "grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
               ),
             ],
             [
@@ -207,7 +207,7 @@ pub fn weight_unit_form(form: Form(WeightUnit)) -> Element(a) {
       attribute.attribute("hx-swap", "outerHTML"),
       attribute.attribute("hx-disable", "find input"),
       attribute.class(
-        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+        "grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
       ),
     ],
     [
@@ -225,7 +225,7 @@ pub fn weight_unit_form(form: Form(WeightUnit)) -> Element(a) {
       ),
       case error {
         Ok(message) ->
-          ui.alert(ui.AlertError, [attribute.class("sm:col-span-2")], [
+          ui.alert(ui.AlertError, [attribute.class("lg:col-span-2")], [
             ui.alert_title(html.text("Could not update weight unit")),
             ui.alert_description([], html.text(message)),
           ])
@@ -239,7 +239,7 @@ fn theme_preference_row() -> Element(a) {
   html.div(
     [
       attribute.class(
-        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+        "grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
       ),
     ],
     [
@@ -385,7 +385,7 @@ pub fn delete_account_row(error: option.Option(String)) -> Element(a) {
   html.div(
     [
       attribute.class(
-        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+        "grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
       ),
     ],
     [
@@ -412,7 +412,7 @@ pub fn delete_account_row(error: option.Option(String)) -> Element(a) {
       ),
       case error {
         option.Some(message) ->
-          ui.alert(ui.AlertError, [attribute.class("sm:col-span-2")], [
+          ui.alert(ui.AlertError, [attribute.class("lg:col-span-2")], [
             ui.alert_title(html.text("Could not start account deletion")),
             ui.alert_description([], html.text(message)),
           ])
@@ -426,7 +426,7 @@ pub fn update_password_row(error: option.Option(String)) -> Element(a) {
   html.div(
     [
       attribute.class(
-        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+        "grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
       ),
     ],
     [
@@ -451,7 +451,7 @@ pub fn update_password_row(error: option.Option(String)) -> Element(a) {
       ),
       case error {
         option.Some(message) ->
-          ui.alert(ui.AlertError, [attribute.class("sm:col-span-2")], [
+          ui.alert(ui.AlertError, [attribute.class("lg:col-span-2")], [
             ui.alert_title(html.text("Could not start password update")),
             ui.alert_description([], html.text(message)),
           ])
