@@ -163,6 +163,7 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
               ),
             ])
             |> weight_unit_form(),
+          theme_preference_row(),
         ]),
         html.section([], [
           html.h2(
@@ -230,6 +231,35 @@ pub fn weight_unit_form(form: Form(WeightUnit)) -> Element(a) {
           ])
         Error(Nil) -> element.none()
       },
+    ],
+  )
+}
+
+fn theme_preference_row() -> Element(a) {
+  html.div(
+    [
+      attribute.class(
+        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+      ),
+    ],
+    [
+      html.div([attribute.class("space-y-1")], [
+        html.p([attribute.class("text-outline text-sm")], [html.text("theme")]),
+        html.p(
+          [attribute.id("theme-help"), attribute.class("text-sm text-outline")],
+          [html.text("Saved on this browser.")],
+        ),
+      ]),
+      ui.segmented_radio(
+        attrs: [
+          attribute.attribute("aria-describedby", "theme-help"),
+          attribute.class("justify-self-end"),
+        ],
+        label: "Theme",
+        name: "theme",
+        selected: "system",
+        options: ["system", "light", "dark"],
+      ),
     ],
   )
 }
