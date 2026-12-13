@@ -117,6 +117,41 @@ pub fn edit_name_form(form: Form(String), tag_id: Id(Tag)) -> Element(a) {
   )
 }
 
+pub fn confirm_delete_form(tag: Tag) -> Element(a) {
+  let path = "/tags/" <> int.to_string(id.to_int(tag.id))
+
+  html.form(
+    [
+      attribute.action(path),
+      attribute.method("post"),
+      attribute.attribute("hx-delete", path),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.class("flex flex-col gap-10"),
+    ],
+    [
+      html.h1([attribute.class("font-semibold text-3xl")], [
+        html.text("remove tag"),
+      ]),
+      html.p([attribute.class("text-outline")], [
+        html.text("Are you sure you want to remove the tag "),
+        html.strong([attribute.class("text-on-surface")], [
+          html.text(tag.name),
+        ]),
+        html.text("? This action cannot be undone."),
+      ]),
+      ui.button(ui.ButtonDestroy, [attribute.type_("submit")], [
+        html.text("yes, remove tag"),
+        ui.spinner(),
+      ]),
+      ui.link([attribute.href("/account"), attribute.class("ml-auto")], [
+        html.text("cancel"),
+      ]),
+    ],
+  )
+}
+
 fn name_field(form: Form(String)) -> Element(a) {
   let name_error = list.first(form.field_error_messages(form, "name"))
 

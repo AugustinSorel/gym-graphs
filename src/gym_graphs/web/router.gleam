@@ -107,6 +107,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       tag.rename(req, auth_session.id, tag_id, ctx)
     }
+    Get, ["tags", tag_id, "confirm-delete"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      tag.view_confirm_delete_page(req, auth_session.id, tag_id, ctx)
+    }
 
     Post, ["update-password"] -> {
       use auth_session <- middleware.require_auth(req, ctx)

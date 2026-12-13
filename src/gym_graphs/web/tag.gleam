@@ -49,6 +49,35 @@ pub fn view_edit_name_page(
   }
 }
 
+pub fn view_confirm_delete_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  raw_tag_id: String,
+  ctx: Ctx,
+) {
+  use tag_id <- web.require_ok(
+    int.parse(raw_tag_id)
+    |> result.map(id.from_int)
+    |> result.map_error(fn(_) {
+      view.tag_not_found_page() |> web.document_response(404)
+    }),
+  )
+
+  case tag.get_for_session(ctx.db, auth_session_id, tag_id) {
+    Ok(tag) ->
+      tag
+      |> view.confirm_delete_form()
+      |> view.page()
+      |> web.document_response(200)
+    Error(tag.TagNotFound) ->
+      view.tag_not_found_page() |> web.document_response(404)
+    Error(tag.GetTagDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }
+  }
+}
+
 pub fn rename(
   req: Request,
   auth_session_id: Id(AuthSession),
