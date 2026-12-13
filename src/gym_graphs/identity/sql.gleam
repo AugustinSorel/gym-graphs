@@ -954,7 +954,11 @@ where d.id = $1
 /// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
 ///
 pub type SelectAccountProfileByAuthSessionRow {
-  SelectAccountProfileByAuthSessionRow(name: String, email_address: String)
+  SelectAccountProfileByAuthSessionRow(
+    name: String,
+    email_address: String,
+    weight_unit: WeightUnit,
+  )
 }
 
 /// Runs the `select_account_profile_by_auth_session` query
@@ -970,10 +974,15 @@ pub fn select_account_profile_by_auth_session(
   let decoder = {
     use name <- decode.field(0, decode.string)
     use email_address <- decode.field(1, decode.string)
-    decode.success(SelectAccountProfileByAuthSessionRow(name:, email_address:))
+    use weight_unit <- decode.field(2, weight_unit_decoder())
+    decode.success(SelectAccountProfileByAuthSessionRow(
+      name:,
+      email_address:,
+      weight_unit:,
+    ))
   }
 
-  "select u.name, u.email_address
+  "select u.name, u.email_address, u.weight_unit
 from users u
 join auth_sessions s on s.user_id = u.id
 where s.id = $1;
@@ -1365,6 +1374,48 @@ returning u.id;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `update_account_weight_unit_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/update_account_weight_unit_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type UpdateAccountWeightUnitByAuthSessionRow {
+  UpdateAccountWeightUnitByAuthSessionRow(id: Int)
+}
+
+/// Runs the `update_account_weight_unit_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/update_account_weight_unit_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn update_account_weight_unit_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  weight_unit: WeightUnit,
+) -> Result(
+  pog.Returned(UpdateAccountWeightUnitByAuthSessionRow),
+  pog.QueryError,
+) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(UpdateAccountWeightUnitByAuthSessionRow(id:))
+  }
+
+  "update users u
+set weight_unit = $2
+from auth_sessions s
+where s.user_id = u.id and s.id = $1
+returning u.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(weight_unit_encoder(weight_unit))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `update_user_password` query
 /// defined in `./src/gym_graphs/identity/sql/update_user_password.sql`.
 ///
@@ -1668,4 +1719,12 @@ fn weight_unit_decoder() -> decode.Decoder(WeightUnit) {
     "kg" -> decode.success(Kg)
     _ -> decode.failure(Lbs, "WeightUnit")
   }
+}
+
+fn weight_unit_encoder(weight_unit) -> pog.Value {
+  case weight_unit {
+    Lbs -> "lbs"
+    Kg -> "kg"
+  }
+  |> pog.text
 }

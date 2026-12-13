@@ -6,8 +6,9 @@ import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/id
-import gym_graphs/identity/account.{type Name, type Profile}
+import gym_graphs/identity/account.{type Name, type Profile, type WeightUnit}
 import gym_graphs/identity/email
+import gym_graphs/web/account/form as account_form
 import gym_graphs/web/layout
 import gym_graphs/web/ui
 import gym_graphs/workout/tag.{type Tag}
@@ -154,7 +155,14 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
             ],
             [html.text("preferences")],
           ),
-          weight_unit_row(),
+          account_form.weight_unit()
+            |> form.add_values([
+              #(
+                "weight_unit",
+                account.weight_unit_to_string(profile.weight_unit),
+              ),
+            ])
+            |> weight_unit_form(),
         ]),
         html.section([], [
           html.h2(
@@ -183,33 +191,45 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
   ])
 }
 
-fn weight_unit_row() -> Element(a) {
-  html.div(
+pub fn weight_unit_form(form: Form(WeightUnit)) -> Element(a) {
+  let error =
+    list.append(
+      form.field_error_messages(form, "weight_unit"),
+      form.field_error_messages(form, "root"),
+    )
+    |> list.first()
+
+  html.form(
     [
+      attribute.attribute("hx-patch", "/account/weight-unit"),
+      attribute.attribute("hx-trigger", "change"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.attribute("hx-disable", "find input"),
       attribute.class(
         "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
       ),
     ],
     [
-      html.div([attribute.class("space-y-1")], [
-        html.p([attribute.class("text-outline text-sm")], [
-          html.text("weight unit"),
-        ]),
-        html.p(
-          [attribute.id("weight-unit-preview"), attribute.class("text-sm")],
-          [html.text("Preview only. Changes are not saved yet.")],
-        ),
+      html.p([attribute.class("text-outline text-sm")], [
+        html.text("weight unit"),
       ]),
       ui.segmented_radio(
         attrs: [
-          attribute.attribute("aria-describedby", "weight-unit-preview"),
           attribute.class("justify-self-end"),
         ],
         label: "Weight unit",
         name: "weight_unit",
-        selected: "kg",
+        selected: form.field_value(form, "weight_unit"),
         options: ["kg", "lbs"],
       ),
+      case error {
+        Ok(message) ->
+          ui.alert(ui.AlertError, [attribute.class("sm:col-span-2")], [
+            ui.alert_title(html.text("Could not update weight unit")),
+            ui.alert_description([], html.text(message)),
+          ])
+        Error(Nil) -> element.none()
+      },
     ],
   )
 }

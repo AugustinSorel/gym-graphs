@@ -11,7 +11,19 @@ import gym_graphs/identity/sql
 import pog
 
 pub type Profile {
-  Profile(name: Name, email_address: Email)
+  Profile(name: Name, email_address: Email, weight_unit: WeightUnit)
+}
+
+pub type WeightUnit {
+  Kg
+  Lbs
+}
+
+pub fn weight_unit_to_string(unit: WeightUnit) -> String {
+  case unit {
+    Kg -> "kg"
+    Lbs -> "lbs"
+  }
 }
 
 pub type AccountError {
@@ -27,6 +39,10 @@ pub fn profile_for_session(db: pog.Connection, session_id: Id(AuthSession)) {
       Profile(
         name: Name(row.name),
         email_address: email.from_string(row.email_address),
+        weight_unit: case row.weight_unit {
+          sql.Kg -> Kg
+          sql.Lbs -> Lbs
+        },
       )
     }),
   )
@@ -41,6 +57,26 @@ pub fn update_name(
     db,
     id.to_int(session_id),
     name_to_string(name),
+  )
+  |> result.map_error(AccountDbError)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, AuthSessionNotFound))
+  |> result.replace(Nil)
+}
+
+pub fn update_weight_unit(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  unit: WeightUnit,
+) -> Result(Nil, AccountError) {
+  let sql_unit = case unit {
+    Kg -> sql.Kg
+    Lbs -> sql.Lbs
+  }
+  sql.update_account_weight_unit_by_auth_session(
+    db,
+    id.to_int(session_id),
+    sql_unit,
   )
   |> result.map_error(AccountDbError)
   |> result.map(db.extract_row)

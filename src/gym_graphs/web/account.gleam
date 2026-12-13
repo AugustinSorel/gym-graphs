@@ -56,6 +56,42 @@ pub fn view_edit_name_page(
   }
 }
 
+pub fn update_weight_unit(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) {
+  use formdata <- wisp.require_form(req)
+
+  let raw_form = account_form.weight_unit() |> form.add_values(formdata.values)
+
+  use unit <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form |> view.weight_unit_form() |> web.html_response(422)
+    }),
+  )
+
+  case account.update_weight_unit(ctx.db, auth_session_id, unit) {
+    Ok(Nil) -> {
+      raw_form
+      |> view.weight_unit_form()
+      |> web.html_response(200)
+    }
+    Error(account.AuthSessionNotFound) -> {
+      web.redirect(req, "/sign-in")
+      |> cookies.clear(req, cookies.Auth)
+    }
+    Error(account.AccountDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Changes were not saved."))
+      |> view.weight_unit_form()
+      |> web.html_response(500)
+    }
+  }
+}
+
 pub fn update_name(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
   use formdata <- wisp.require_form(req)
 
