@@ -259,6 +259,43 @@ pub fn input(attrs: List(Attribute(a))) -> Element(a) {
   ))
 }
 
+pub fn segmented_radio(
+  attrs attrs: List(Attribute(a)),
+  label label: String,
+  name name: String,
+  selected selected: String,
+  options options: List(String),
+) -> Element(a) {
+  html.fieldset(
+    list.append(
+      [attribute.class("flex border-2 border-on-surface w-fit")],
+      attrs,
+    ),
+    [
+      html.legend([attribute.class("sr-only")], [html.text(label)]),
+      ..list.map(options, fn(value) {
+        html.label(
+          [
+            attribute.class(
+              "px-5 py-2 text-sm font-semibold uppercase cursor-pointer has-[:checked]:bg-on-surface has-[:checked]:text-surface hover:bg-on-surface/10 transition-colors has-[:focus-visible]:ring-4 ring-on-surface ring-offset-2 ring-offset-surface",
+            ),
+          ],
+          [
+            html.input([
+              attribute.type_("radio"),
+              attribute.name(name),
+              attribute.value(value),
+              attribute.checked(value == selected),
+              attribute.class("sr-only"),
+            ]),
+            html.text(value),
+          ],
+        )
+      })
+    ],
+  )
+}
+
 pub fn select(
   attrs: List(Attribute(a)),
   children: List(Element(a)),

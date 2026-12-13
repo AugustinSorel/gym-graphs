@@ -152,6 +152,17 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
                 "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
               ),
             ],
+            [html.text("preferences")],
+          ),
+          weight_unit_row(),
+        ]),
+        html.section([], [
+          html.h2(
+            [
+              attribute.class(
+                "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+              ),
+            ],
             [html.text("tags")],
           ),
           tags_section(tags),
@@ -170,6 +181,37 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
       ],
     ),
   ])
+}
+
+fn weight_unit_row() -> Element(a) {
+  html.div(
+    [
+      attribute.class(
+        "grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 py-7 border-b-2 border-dotted border-outline/50 items-center",
+      ),
+    ],
+    [
+      html.div([attribute.class("space-y-1")], [
+        html.p([attribute.class("text-outline text-sm")], [
+          html.text("weight unit"),
+        ]),
+        html.p(
+          [attribute.id("weight-unit-preview"), attribute.class("text-sm")],
+          [html.text("Preview only. Changes are not saved yet.")],
+        ),
+      ]),
+      ui.segmented_radio(
+        attrs: [
+          attribute.attribute("aria-describedby", "weight-unit-preview"),
+          attribute.class("justify-self-end"),
+        ],
+        label: "Weight unit",
+        name: "weight_unit",
+        selected: "kg",
+        options: ["kg", "lbs"],
+      ),
+    ],
+  )
 }
 
 pub fn tags_section(tags: List(Tag)) -> Element(a) {
