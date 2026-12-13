@@ -958,6 +958,7 @@ pub type SelectAccountProfileByAuthSessionRow {
     name: String,
     email_address: String,
     weight_unit: WeightUnit,
+    one_rep_max_algorithm: OneRepMaxAlgorithm,
   )
 }
 
@@ -975,14 +976,20 @@ pub fn select_account_profile_by_auth_session(
     use name <- decode.field(0, decode.string)
     use email_address <- decode.field(1, decode.string)
     use weight_unit <- decode.field(2, weight_unit_decoder())
+    use one_rep_max_algorithm <- decode.field(
+      3,
+      one_rep_max_algorithm_decoder(),
+    )
     decode.success(SelectAccountProfileByAuthSessionRow(
       name:,
       email_address:,
       weight_unit:,
+      one_rep_max_algorithm:,
     ))
   }
 
-  "select u.name, u.email_address, u.weight_unit
+  "select u.name, u.email_address, u.weight_unit,
+       u.one_rep_max_algorithm
 from users u
 join auth_sessions s on s.user_id = u.id
 where s.id = $1;
@@ -1374,6 +1381,48 @@ returning u.id;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `update_account_one_rep_max_algorithm_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/update_account_one_rep_max_algorithm_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type UpdateAccountOneRepMaxAlgorithmByAuthSessionRow {
+  UpdateAccountOneRepMaxAlgorithmByAuthSessionRow(id: Int)
+}
+
+/// Runs the `update_account_one_rep_max_algorithm_by_auth_session` query
+/// defined in `./src/gym_graphs/identity/sql/update_account_one_rep_max_algorithm_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn update_account_one_rep_max_algorithm_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  one_rep_max_algorithm: OneRepMaxAlgorithm,
+) -> Result(
+  pog.Returned(UpdateAccountOneRepMaxAlgorithmByAuthSessionRow),
+  pog.QueryError,
+) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(UpdateAccountOneRepMaxAlgorithmByAuthSessionRow(id:))
+  }
+
+  "update users u
+set one_rep_max_algorithm = $2
+from auth_sessions s
+where s.user_id = u.id and s.id = $1
+returning u.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(one_rep_max_algorithm_encoder(one_rep_max_algorithm))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `update_account_weight_unit_by_auth_session` query
 /// defined in `./src/gym_graphs/identity/sql/update_account_weight_unit_by_auth_session.sql`.
 ///
@@ -1700,6 +1749,25 @@ fn one_rep_max_algorithm_decoder() -> decode.Decoder(OneRepMaxAlgorithm) {
     "adams" -> decode.success(Adams)
     _ -> decode.failure(Wathen, "OneRepMaxAlgorithm")
   }
+}
+
+fn one_rep_max_algorithm_encoder(one_rep_max_algorithm) -> pog.Value {
+  case one_rep_max_algorithm {
+    Wathen -> "wathen"
+    Oconner -> "oconner"
+    Naclerio -> "naclerio"
+    Mayhew -> "mayhew"
+    Lombardi -> "lombardi"
+    Landers -> "landers"
+    Kemmler -> "kemmler"
+    Epley -> "epley"
+    Brzycki -> "brzycki"
+    Brown -> "brown"
+    Berger -> "berger"
+    Baechle -> "baechle"
+    Adams -> "adams"
+  }
+  |> pog.text
 }
 
 /// Corresponds to the Postgres `weight_unit` enum.

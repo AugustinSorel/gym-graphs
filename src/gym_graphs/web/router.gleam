@@ -86,6 +86,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       account.update_weight_unit(req, auth_session.id, ctx)
     }
+    Patch, ["account", "one-rep-max-algorithm"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      account.update_one_rep_max_algorithm(req, auth_session.id, ctx)
+    }
     Get, ["account", "name"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       account.view_edit_name_page(req, auth_session.id, ctx)

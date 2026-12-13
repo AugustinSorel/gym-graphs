@@ -6,7 +6,9 @@ import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/id
-import gym_graphs/identity/account.{type Name, type Profile, type WeightUnit}
+import gym_graphs/identity/account.{
+  type Name, type OneRepMaxAlgorithm, type Profile, type WeightUnit,
+}
 import gym_graphs/identity/email
 import gym_graphs/web/account/form as account_form
 import gym_graphs/web/layout
@@ -164,6 +166,7 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
             ])
             |> weight_unit_form(),
           theme_preference_row(),
+          one_rep_max_algorithm_row(profile.one_rep_max_algorithm),
         ]),
         html.section([], [
           html.h2(
@@ -227,6 +230,94 @@ pub fn weight_unit_form(form: Form(WeightUnit)) -> Element(a) {
         Ok(message) ->
           ui.alert(ui.AlertError, [attribute.class("lg:col-span-2")], [
             ui.alert_title(html.text("Could not update weight unit")),
+            ui.alert_description([], html.text(message)),
+          ])
+        Error(Nil) -> element.none()
+      },
+    ],
+  )
+}
+
+fn one_rep_max_algorithm_row(algorithm: OneRepMaxAlgorithm) -> Element(a) {
+  let value = account.one_rep_max_algorithm_to_string(algorithm)
+  html.div(
+    [
+      attribute.class(
+        "py-7 border-b-2 border-dotted border-outline/50 space-y-5",
+      ),
+    ],
+    [
+      account_form.one_rep_max_algorithm()
+        |> form.add_values([#("one_rep_max_algorithm", value)])
+        |> one_rep_max_algorithm_form(),
+      html.figure([attribute.class("space-y-2")], [
+        html.div(
+          [
+            attribute.id("one-rep-max-chart"),
+            attribute.class("w-full h-48"),
+            attribute.attribute("data-one-rep-max-algorithm", value),
+          ],
+          [],
+        ),
+        html.figcaption([attribute.class("text-sm text-outline")], [
+          html.text("Formula comparison using sample sets."),
+        ]),
+      ]),
+    ],
+  )
+}
+
+pub fn one_rep_max_algorithm_form(
+  form: Form(OneRepMaxAlgorithm),
+) -> Element(a) {
+  let error =
+    list.append(
+      form.field_error_messages(form, "one_rep_max_algorithm"),
+      form.field_error_messages(form, "root"),
+    )
+    |> list.first()
+
+  html.form(
+    [
+      attribute.attribute("hx-patch", "/account/one-rep-max-algorithm"),
+      attribute.attribute("hx-trigger", "change"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.attribute("hx-disable", "find select"),
+      attribute.class(
+        "grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 items-center",
+      ),
+    ],
+    [
+      html.label(
+        [
+          attribute.for("one-rep-max-algorithm"),
+          attribute.class("text-outline text-sm"),
+        ],
+        [html.text("one rep max algorithm")],
+      ),
+      ui.select(
+        [
+          attribute.id("one-rep-max-algorithm"),
+          attribute.name("one_rep_max_algorithm"),
+          attribute.class("justify-self-end"),
+        ],
+        list.map(account.one_rep_max_algorithms, fn(algorithm) {
+          let value = account.one_rep_max_algorithm_to_string(algorithm)
+          html.option(
+            [
+              attribute.value(value),
+              attribute.selected(
+                value == form.field_value(form, "one_rep_max_algorithm"),
+              ),
+            ],
+            value,
+          )
+        }),
+      ),
+      case error {
+        Ok(message) ->
+          ui.alert(ui.AlertError, [attribute.class("lg:col-span-2")], [
+            ui.alert_title(html.text("Could not update one rep max algorithm")),
             ui.alert_description([], html.text(message)),
           ])
         Error(Nil) -> element.none()

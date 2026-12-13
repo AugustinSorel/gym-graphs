@@ -74,7 +74,13 @@ if (chart && algorithmSelect) {
   renderOneRepMaxChart(chart);
   new ResizeObserver(() => renderOneRepMaxChart(chart)).observe(chart);
 
-  algorithmSelect.addEventListener("change", (event) => {
+  document.addEventListener("change", (event) => {
+    if (
+      event.target.id !== "one-rep-max-algorithm" ||
+      !Object.hasOwn(oneRepMaxFormulas, event.target.value)
+    ) {
+      return;
+    }
     chart.dataset.oneRepMaxAlgorithm = event.target.value;
     renderOneRepMaxChart(chart);
   });

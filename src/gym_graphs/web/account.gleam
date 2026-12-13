@@ -92,6 +92,44 @@ pub fn update_weight_unit(
   }
 }
 
+pub fn update_one_rep_max_algorithm(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) {
+  use formdata <- wisp.require_form(req)
+  let raw_form =
+    account_form.one_rep_max_algorithm() |> form.add_values(formdata.values)
+
+  use algorithm <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      form |> view.one_rep_max_algorithm_form() |> web.html_response(422)
+    }),
+  )
+
+  case
+    account.update_one_rep_max_algorithm(ctx.db, auth_session_id, algorithm)
+  {
+    Ok(Nil) -> {
+      raw_form
+      |> view.one_rep_max_algorithm_form()
+      |> web.html_response(200)
+    }
+    Error(account.AuthSessionNotFound) -> {
+      web.redirect(req, "/sign-in")
+      |> cookies.clear(req, cookies.Auth)
+    }
+    Error(account.AccountDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Changes were not saved."))
+      |> view.one_rep_max_algorithm_form()
+      |> web.html_response(500)
+    }
+  }
+}
+
 pub fn update_name(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
   use formdata <- wisp.require_form(req)
 

@@ -1,6 +1,16 @@
 import formal/form.{type Form}
+import gleam/result
 import gleam/string
-import gym_graphs/identity/account.{type Name, type WeightUnit}
+import gym_graphs/identity/account.{
+  type Name, type OneRepMaxAlgorithm, type WeightUnit,
+}
+
+pub fn one_rep_max_algorithm() -> Form(OneRepMaxAlgorithm) {
+  form.new({
+    use algorithm <- form.field("one_rep_max_algorithm", one_rep_max_field())
+    form.success(algorithm)
+  })
+}
 
 pub fn weight_unit() -> Form(WeightUnit) {
   form.new({
@@ -30,6 +40,17 @@ fn weight_unit_field() {
       ["kg"] -> Ok(account.Kg)
       ["lbs"] -> Ok(account.Lbs)
       _ -> Error(#(account.Kg, "Choose kg or lbs."))
+    }
+  })
+}
+
+fn one_rep_max_field() {
+  form.parse(fn(values) {
+    case values {
+      [value] ->
+        account.one_rep_max_algorithm_from_string(value)
+        |> result.map_error(fn(message) { #(account.Epley, message) })
+      _ -> Error(#(account.Epley, "Choose a supported one rep max algorithm."))
     }
   })
 }
