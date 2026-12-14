@@ -308,6 +308,45 @@ order by t.name, t.id;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_exercise_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_exercise_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectExerciseByAuthSessionRow {
+  SelectExerciseByAuthSessionRow(id: Int, name: String)
+}
+
+/// Runs the `select_exercise_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_exercise_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_exercise_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  arg_2: Int,
+) -> Result(pog.Returned(SelectExerciseByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    use name <- decode.field(1, decode.string)
+    decode.success(SelectExerciseByAuthSessionRow(id:, name:))
+  }
+
+  "select e.id, e.name
+from exercises e
+join auth_sessions s on s.user_id = e.user_id
+where s.id = $1 and e.id = $2;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(arg_2))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_exercises_after_cursor_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/select_exercises_after_cursor_by_auth_session.sql`.
 ///

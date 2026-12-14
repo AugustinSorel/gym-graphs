@@ -14,6 +14,27 @@ pub type Exercise {
   Exercise(id: Id(Exercise), name: String)
 }
 
+pub type GetExerciseError {
+  ExerciseNotFound
+  GetExerciseDbError(pog.QueryError)
+}
+
+pub fn get_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+) -> Result(Exercise, GetExerciseError) {
+  sql.select_exercise_by_auth_session(
+    db,
+    id.to_int(session_id),
+    id.to_int(exercise_id),
+  )
+  |> result.map_error(GetExerciseDbError)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, ExerciseNotFound))
+  |> result.map(fn(row) { Exercise(id.from_int(row.id), row.name) })
+}
+
 pub type Cursor {
   Cursor(name: String, id: Id(Exercise))
 }

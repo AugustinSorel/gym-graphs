@@ -247,10 +247,22 @@ pub fn rows(
             html.td(
               [
                 attribute.class(
-                  "pl-0 p-4 align-middle font-semibold lowercase break-words",
+                  "pl-0 p-4 align-middle font-medium lowercase break-words",
                 ),
               ],
-              [html.text(exercise.name)],
+              [
+                html.a(
+                  [
+                    attribute.href(
+                      "/exercises/" <> int.to_string(id.to_int(exercise.id)),
+                    ),
+                    attribute.class(
+                      "before:absolute before:inset-0 before:z-1 font-semibold underline hover:text-current/70 transition-colors outline-none focus-visible:ring-4 focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+                    ),
+                  ],
+                  [html.text(exercise.name)],
+                ),
+              ],
             ),
             latest_one_rep_max_cell(exercise, weight_unit, algorithm),
             html.td(
@@ -419,6 +431,17 @@ pub fn rows_error(message: String) -> Element(a) {
           ]),
         ],
       ),
+    ]),
+  ])
+}
+
+pub fn detail_page(exercise: exercise.Exercise) -> Element(a) {
+  page_layout([
+    html.h1([attribute.class("text-3xl font-semibold capitalize break-words")], [
+      html.text(exercise.name),
+    ]),
+    ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
+      html.text("back to exercises"),
     ]),
   ])
 }
