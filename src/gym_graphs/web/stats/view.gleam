@@ -1,19 +1,11 @@
 import gym_graphs/web/format
 import gym_graphs/web/layout
 import gym_graphs/web/ui
-import gym_graphs/weight.{type Weight, type WeightUnit}
+import gym_graphs/weight.{type WeightUnit}
+import gym_graphs/workout/stats.{type Summary}
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
-
-pub type Summary {
-  Summary(
-    total_volume: Weight,
-    total_sets: Int,
-    total_weight: Weight,
-    exercises_count: Int,
-  )
-}
 
 pub fn page(summary: Summary, unit: WeightUnit) -> Element(a) {
   layout.document([
