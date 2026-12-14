@@ -3,6 +3,7 @@ import gym_graphs/ctx.{type Ctx}
 import gym_graphs/web/account
 import gym_graphs/web/account_deletion
 import gym_graphs/web/auth
+import gym_graphs/web/exercise
 import gym_graphs/web/middleware
 import gym_graphs/web/password_reset
 import gym_graphs/web/password_update
@@ -77,6 +78,11 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     }
     Post, ["reset-password", "set-new-password"] -> {
       password_reset.set_password(req, ctx)
+    }
+
+    Get, ["exercises"] -> {
+      use _auth_session <- middleware.require_auth(req, ctx)
+      exercise.view_page()
     }
 
     Get, ["stats"] -> {
