@@ -8,12 +8,17 @@ import gym_graphs/id
 import gym_graphs/web/exercise/form.{type CreateExercise} as _
 import gym_graphs/web/layout
 import gym_graphs/web/ui
+import gym_graphs/workout/exercise.{type Exercise}
 import gym_graphs/workout/tag.{type Tag}
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
 
-pub fn page(exercise_count: Int, tags: List(Tag)) -> Element(a) {
+pub fn page(
+  exercise_count: Int,
+  tags: List(Tag),
+  exercises: List(Exercise),
+) -> Element(a) {
   page_layout([
     html.header([attribute.class("grid grid-cols-[1fr_auto] gap-4")], [
       html.h1([attribute.class("text-outline uppercase text-sm")], [
@@ -49,6 +54,78 @@ pub fn page(exercise_count: Int, tags: List(Tag)) -> Element(a) {
           ])
       },
     ]),
+    html.table(
+      [
+        attribute.id("exercises-table"),
+        attribute.class("caption-bottom text-sm table-fixed w-full"),
+      ],
+      [
+        html.caption([attribute.class("sr-only")], [html.text("exercises")]),
+        html.thead([attribute.class("border-b-2 text-nowrap")], [
+          html.tr([], [
+            html.th(
+              [
+                attribute.scope("col"),
+                attribute.class(
+                  "h-10 pl-0 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide",
+                ),
+              ],
+              [html.text("name")],
+            ),
+          ]),
+        ]),
+        html.tbody([], case exercises {
+          [] -> [
+            html.tr([], [
+              html.td(
+                [
+                  attribute.class(
+                    "border-b-2 border-dotted border-outline/50 py-12 text-center",
+                  ),
+                ],
+                [
+                  html.p([attribute.class("font-semibold")], [
+                    html.text("no exercises yet"),
+                  ]),
+                  html.p([attribute.class("mt-2 text-outline text-sm")], [
+                    html.text(
+                      "Add your first exercise to start tracking your workouts.",
+                    ),
+                  ]),
+                  ui.link(
+                    [
+                      attribute.href("/exercises/new"),
+                      attribute.class("mt-5 inline-block"),
+                    ],
+                    [html.text("+ add exercise")],
+                  ),
+                ],
+              ),
+            ]),
+          ]
+          _ ->
+            list.map(exercises, fn(exercise) {
+              html.tr(
+                [
+                  attribute.class(
+                    "bg-[radial-gradient(circle,color-mix(in_srgb,var(--outline)_50%,transparent)_30%,transparent_40%)] bg-bottom bg-[size:4px_2px] bg-repeat-x transition-colors hover:bg-surface-container/50 relative",
+                  ),
+                ],
+                [
+                  html.td(
+                    [
+                      attribute.class(
+                        "pl-0 p-4 align-middle font-semibold lowercase break-words",
+                      ),
+                    ],
+                    [html.text(exercise.name)],
+                  ),
+                ],
+              )
+            })
+        }),
+      ],
+    ),
   ])
 }
 

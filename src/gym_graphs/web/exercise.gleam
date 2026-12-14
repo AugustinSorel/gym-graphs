@@ -16,11 +16,16 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
   let res = {
     use count <- result.try(exercise.count_for_session(ctx.db, auth_session_id))
     use tags <- result.try(tag.all_for_session(ctx.db, auth_session_id))
-    Ok(#(count, tags))
+    use exercises <- result.try({
+      exercise.all_for_session(ctx.db, auth_session_id)
+    })
+
+    Ok(#(count, tags, exercises))
   }
 
   case res {
-    Ok(#(count, tags)) -> view.page(count, tags) |> web.document_response(200)
+    Ok(#(count, tags, exercises)) ->
+      view.page(count, tags, exercises) |> web.document_response(200)
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()

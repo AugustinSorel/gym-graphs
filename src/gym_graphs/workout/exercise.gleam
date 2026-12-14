@@ -8,6 +8,20 @@ import gym_graphs/workout/sql
 import gym_graphs/workout/tag.{type Tag}
 import pog
 
+pub type Exercise {
+  Exercise(id: Id(Exercise), name: String)
+}
+
+pub fn all_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+) -> Result(List(Exercise), pog.QueryError) {
+  sql.select_all_exercises_by_auth_session(db, id.to_int(session_id))
+  |> result.map(fn(returned) {
+    list.map(returned.rows, fn(row) { Exercise(id.from_int(row.id), row.name) })
+  })
+}
+
 pub fn count_for_session(
   db: pog.Connection,
   session_id: Id(AuthSession),
