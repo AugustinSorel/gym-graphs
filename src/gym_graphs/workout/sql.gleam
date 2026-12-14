@@ -315,7 +315,7 @@ order by t.name, t.id;
 /// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
 ///
 pub type SelectExerciseByAuthSessionRow {
-  SelectExerciseByAuthSessionRow(id: Int, name: String)
+  SelectExerciseByAuthSessionRow(id: Int, name: String, set_count: Int)
 }
 
 /// Runs the `select_exercise_by_auth_session` query
@@ -332,10 +332,12 @@ pub fn select_exercise_by_auth_session(
   let decoder = {
     use id <- decode.field(0, decode.int)
     use name <- decode.field(1, decode.string)
-    decode.success(SelectExerciseByAuthSessionRow(id:, name:))
+    use set_count <- decode.field(2, decode.int)
+    decode.success(SelectExerciseByAuthSessionRow(id:, name:, set_count:))
   }
 
-  "select e.id, e.name
+  "select e.id, e.name,
+  (select count(*)::int from sets st where st.exercise_id = e.id) as set_count
 from exercises e
 join auth_sessions s on s.user_id = e.user_id
 where s.id = $1 and e.id = $2;

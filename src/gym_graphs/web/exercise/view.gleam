@@ -435,7 +435,7 @@ pub fn rows_error(message: String) -> Element(a) {
   ])
 }
 
-pub fn detail_page(exercise: exercise.Exercise) -> Element(a) {
+pub fn detail_page(details: exercise.Details) -> Element(a) {
   page_layout([
     html.header(
       [attribute.class("grid grid-cols-[1fr_auto] gap-y-10 lg:gap-y-5")],
@@ -446,11 +446,10 @@ pub fn detail_page(exercise: exercise.Exercise) -> Element(a) {
               "text-3xl font-semibold capitalize col-span-2 break-words",
             ),
           ],
-          [html.text(exercise.name)],
+          [html.text(details.exercise.name)],
         ),
-        // Mock count until the detail page loads exercise sets.
         html.span([attribute.class("uppercase text-outline text-sm")], [
-          html.text("sets (24)"),
+          html.text("sets (" <> int.to_string(details.set_count) <> ")"),
         ]),
         ui.button(
           ui.ButtonLink,

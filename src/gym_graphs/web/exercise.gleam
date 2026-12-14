@@ -145,7 +145,7 @@ pub fn view_detail_page(
     |> result.map_error(fn(_) { wisp.not_found() }),
   )
   case exercise.get_for_session(ctx.db, auth_session_id, exercise_id) {
-    Ok(exercise) -> view.detail_page(exercise) |> web.document_response(200)
+    Ok(details) -> view.detail_page(details) |> web.document_response(200)
     Error(exercise.ExerciseNotFound) -> wisp.not_found()
     Error(exercise.GetExerciseDbError(error)) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
