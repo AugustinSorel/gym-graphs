@@ -437,9 +437,32 @@ pub fn rows_error(message: String) -> Element(a) {
 
 pub fn detail_page(exercise: exercise.Exercise) -> Element(a) {
   page_layout([
-    html.h1([attribute.class("text-3xl font-semibold capitalize break-words")], [
-      html.text(exercise.name),
-    ]),
+    html.header(
+      [attribute.class("grid grid-cols-[1fr_auto] gap-y-10 lg:gap-y-5")],
+      [
+        html.h1(
+          [
+            attribute.class(
+              "text-3xl font-semibold capitalize col-span-2 break-words",
+            ),
+          ],
+          [html.text(exercise.name)],
+        ),
+        // Mock count until the detail page loads exercise sets.
+        html.span([attribute.class("uppercase text-outline text-sm")], [
+          html.text("sets (24)"),
+        ]),
+        ui.button(
+          ui.ButtonLink,
+          [
+            attribute.type_("button"),
+            attribute.disabled(True),
+            attribute.aria_label("Add set (not available yet)"),
+          ],
+          [html.text("+ add")],
+        ),
+      ],
+    ),
     ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
       html.text("back to exercises"),
     ]),
