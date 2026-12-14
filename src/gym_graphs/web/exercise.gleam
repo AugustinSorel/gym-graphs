@@ -1,4 +1,7 @@
 import formal/form
+import gleam/int
+import gleam/list
+import gleam/option
 import gleam/result
 import gleam/string
 import gym_graphs/ctx.{type Ctx}
@@ -17,7 +20,7 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     use count <- result.try(exercise.count_for_session(ctx.db, auth_session_id))
     use tags <- result.try(tag.all_for_session(ctx.db, auth_session_id))
     use exercises <- result.try({
-      exercise.all_for_session(ctx.db, auth_session_id)
+      exercise.for_session(ctx.db, auth_session_id, option.None)
     })
 
     Ok(#(count, tags, exercises))
@@ -29,6 +32,34 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
+    }
+  }
+}
+
+pub fn rows_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
+  let cursor = {
+    use raw_id <- result.try(list.key_find(wisp.get_query(req), "cursor"))
+    use name <- result.try(list.key_find(wisp.get_query(req), "after_name"))
+    use exercise_id <- result.try(int.parse(raw_id))
+
+    case exercise_id > 0 {
+      True -> Ok(exercise.Cursor(name, id.from_int(exercise_id)))
+      False -> Error(Nil)
+    }
+  }
+
+  use cursor <- web.require_ok(
+    cursor
+    |> result.map_error(fn(_) {
+      view.rows_error("Invalid exercises cursor.") |> web.html_response(400)
+    }),
+  )
+
+  case exercise.for_session(ctx.db, auth_session_id, option.Some(cursor)) {
+    Ok(exercises) -> view.rows(exercises) |> web.html_response(200)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      view.rows_error("Could not load exercises.") |> web.html_response(500)
     }
   }
 }

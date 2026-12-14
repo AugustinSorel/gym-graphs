@@ -12,6 +12,62 @@ pub type Exercise {
   Exercise(id: Id(Exercise), name: String)
 }
 
+pub type Cursor {
+  Cursor(name: String, id: Id(Exercise))
+}
+
+pub type Page {
+  Page(rows: List(Exercise), next_cursor: option.Option(Cursor))
+}
+
+const page_size = 10
+
+pub fn for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  cursor: option.Option(Cursor),
+) -> Result(Page, pog.QueryError) {
+  use exercises <- result.try(case cursor {
+    option.None ->
+      sql.select_exercises_by_auth_session(
+        db,
+        id.to_int(session_id),
+        page_size + 1,
+      )
+      |> result.map(fn(returned) {
+        list.map(returned.rows, fn(row) {
+          Exercise(id.from_int(row.id), row.name)
+        })
+      })
+    option.Some(Cursor(name, exercise_id)) ->
+      sql.select_exercises_after_cursor_by_auth_session(
+        db,
+        id.to_int(session_id),
+        name,
+        id.to_int(exercise_id),
+        page_size + 1,
+      )
+      |> result.map(fn(returned) {
+        list.map(returned.rows, fn(row) {
+          Exercise(id.from_int(row.id), row.name)
+        })
+      })
+  })
+
+  let rows = list.take(exercises, page_size)
+
+  let next_cursor = case list.length(exercises) > page_size {
+    True ->
+      rows
+      |> list.last()
+      |> result.map(fn(row) { Cursor(row.name, row.id) })
+      |> option.from_result()
+    False -> option.None
+  }
+
+  Ok(Page(rows, next_cursor))
+}
+
 pub fn all_for_session(
   db: pog.Connection,
   session_id: Id(AuthSession),

@@ -88,6 +88,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       exercise.view_create_page(req, auth_session.id, ctx)
     }
+    Get, ["exercises", "rows"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      exercise.rows_page(req, auth_session.id, ctx)
+    }
     Post, ["exercises"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       exercise.create(req, auth_session.id, ctx)

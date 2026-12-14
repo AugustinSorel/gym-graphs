@@ -2,13 +2,15 @@ import formal/form.{type Form}
 import gleam/bool
 import gleam/int
 import gleam/list
+import gleam/option
 import gleam/result
 import gleam/string
+import gleam/uri
 import gym_graphs/id
 import gym_graphs/web/exercise/form.{type CreateExercise} as _
 import gym_graphs/web/layout
 import gym_graphs/web/ui
-import gym_graphs/workout/exercise.{type Exercise}
+import gym_graphs/workout/exercise.{type Page}
 import gym_graphs/workout/tag.{type Tag}
 import lustre/attribute
 import lustre/element.{type Element}
@@ -17,7 +19,7 @@ import lustre/element/html
 pub fn page(
   exercise_count: Int,
   tags: List(Tag),
-  exercises: List(Exercise),
+  exercises: Page,
 ) -> Element(a) {
   page_layout([
     html.header([attribute.class("grid grid-cols-[1fr_auto] gap-4")], [
@@ -74,58 +76,130 @@ pub fn page(
             ),
           ]),
         ]),
-        html.tbody([], case exercises {
-          [] -> [
-            html.tr([], [
-              html.td(
-                [
-                  attribute.class(
-                    "border-b-2 border-dotted border-outline/50 py-12 text-center",
-                  ),
-                ],
-                [
-                  html.p([attribute.class("font-semibold")], [
-                    html.text("no exercises yet"),
-                  ]),
-                  html.p([attribute.class("mt-2 text-outline text-sm")], [
-                    html.text(
-                      "Add your first exercise to start tracking your workouts.",
+        case exercises.rows {
+          [] ->
+            html.tbody([], [
+              html.tr([], [
+                html.td(
+                  [
+                    attribute.class(
+                      "border-b-2 border-dotted border-outline/50 py-12 text-center",
                     ),
-                  ]),
-                  ui.link(
-                    [
-                      attribute.href("/exercises/new"),
-                      attribute.class("mt-5 inline-block"),
-                    ],
-                    [html.text("+ add exercise")],
-                  ),
-                ],
-              ),
-            ]),
-          ]
-          _ ->
-            list.map(exercises, fn(exercise) {
-              html.tr(
-                [
-                  attribute.class(
-                    "bg-[radial-gradient(circle,color-mix(in_srgb,var(--outline)_50%,transparent)_30%,transparent_40%)] bg-bottom bg-[size:4px_2px] bg-repeat-x transition-colors hover:bg-surface-container/50 relative",
-                  ),
-                ],
-                [
-                  html.td(
-                    [
-                      attribute.class(
-                        "pl-0 p-4 align-middle font-semibold lowercase break-words",
+                  ],
+                  [
+                    html.p([attribute.class("font-semibold")], [
+                      html.text("no exercises yet"),
+                    ]),
+                    html.p([attribute.class("mt-2 text-outline text-sm")], [
+                      html.text(
+                        "Add your first exercise to start tracking your workouts.",
                       ),
-                    ],
-                    [html.text(exercise.name)],
-                  ),
-                ],
-              )
-            })
-        }),
+                    ]),
+                    ui.link(
+                      [
+                        attribute.href("/exercises/new"),
+                        attribute.class("mt-5 inline-block"),
+                      ],
+                      [html.text("+ add exercise")],
+                    ),
+                  ],
+                ),
+              ]),
+            ])
+          _ -> rows(exercises)
+        },
       ],
     ),
+  ])
+}
+
+pub fn rows(exercises: Page) -> Element(a) {
+  element.fragment([
+    html.tbody(
+      [],
+      list.map(exercises.rows, fn(exercise) {
+        html.tr(
+          [
+            attribute.class(
+              "bg-[radial-gradient(circle,color-mix(in_srgb,var(--outline)_50%,transparent)_30%,transparent_40%)] bg-bottom bg-[size:4px_2px] bg-repeat-x transition-colors hover:bg-surface-container/50 relative",
+            ),
+          ],
+          [
+            html.td(
+              [
+                attribute.class(
+                  "pl-0 p-4 align-middle font-semibold lowercase break-words",
+                ),
+              ],
+              [html.text(exercise.name)],
+            ),
+          ],
+        )
+      }),
+    ),
+    case exercises.next_cursor {
+      option.None -> element.none()
+      option.Some(cursor) ->
+        html.tbody(
+          [
+            attribute.id("exercises-load-more"),
+            attribute.attribute(
+              "hx-get",
+              "/exercises/rows?cursor="
+                <> int.to_string(id.to_int(cursor.id))
+                <> "&after_name="
+                <> uri.percent_encode(cursor.name),
+            ),
+            attribute.attribute("hx-trigger", "revealed, click target:button"),
+            attribute.attribute("hx-target", "#exercises-load-more"),
+            attribute.attribute("hx-swap", "outerHTML"),
+            attribute.attribute("hx-include", "none"),
+            attribute.attribute("hx-disable", "find button"),
+            attribute.aria_label("Loading more exercises"),
+          ],
+          [
+            html.tr([attribute.class("[.htmx-request_&]:hidden")], [
+              html.td([attribute.class("py-3 text-center")], [
+                ui.button(
+                  ui.ButtonLink,
+                  [
+                    attribute.type_("button"),
+                    attribute.class("text-outline font-normal no-underline"),
+                  ],
+                  [html.text("load more")],
+                ),
+              ]),
+            ]),
+            ..list.repeat(
+              html.tr([attribute.class("hidden [.htmx-request_&]:table-row")], [
+                html.td(
+                  [
+                    attribute.aria_hidden(True),
+                    attribute.class(
+                      "animate-pulse motion-reduce:animate-none h-13 bg-[radial-gradient(circle,color-mix(in_srgb,var(--outline)_50%,transparent)_30%,transparent_40%)] bg-bottom bg-[size:4px_2px] bg-repeat-x",
+                    ),
+                  ],
+                  [],
+                ),
+              ]),
+              times: 3,
+            )
+          ],
+        )
+    },
+  ])
+}
+
+pub fn rows_error(message: String) -> Element(a) {
+  html.tbody([], [
+    html.tr([], [
+      html.td([attribute.class("py-4 text-center space-y-2")], [
+        html.p([attribute.role("alert"), attribute.class("text-error")], [
+          html.text(message),
+        ]),
+        ui.link([attribute.href("/exercises")], [html.text("Reload exercises")]),
+      ]),
+    ]),
   ])
 }
 
