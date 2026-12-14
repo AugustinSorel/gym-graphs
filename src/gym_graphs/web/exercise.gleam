@@ -6,6 +6,7 @@ import gleam/result
 import gleam/string
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/id.{type Id}
+import gym_graphs/identity/account
 import gym_graphs/identity/session.{type AuthSession}
 import gym_graphs/web/cookies
 import gym_graphs/web/exercise/form as exercise_form
@@ -22,13 +23,26 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     use exercises <- result.try({
       exercise.for_session(ctx.db, auth_session_id, option.None)
     })
+    use profile <- result.try(account.profile_for_session(
+      ctx.db,
+      auth_session_id,
+    ))
 
-    Ok(#(count, tags, exercises))
+    Ok(#(count, tags, exercises, profile))
   }
 
   case res {
-    Ok(#(count, tags, exercises)) ->
-      view.page(count, tags, exercises) |> web.document_response(200)
+    Ok(#(count, tags, exercises, option.Some(profile))) ->
+      view.page(
+        count,
+        tags,
+        exercises,
+        profile.weight_unit,
+        profile.one_rep_max_algorithm,
+      )
+      |> web.document_response(200)
+    Ok(#(_, _, _, option.None)) ->
+      web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
@@ -55,8 +69,24 @@ pub fn rows_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     }),
   )
 
-  case exercise.for_session(ctx.db, auth_session_id, option.Some(cursor)) {
-    Ok(exercises) -> view.rows(exercises) |> web.html_response(200)
+  let res = {
+    use exercises <- result.try({
+      exercise.for_session(ctx.db, auth_session_id, option.Some(cursor))
+    })
+
+    use profile <- result.try({
+      account.profile_for_session(ctx.db, auth_session_id)
+    })
+
+    Ok(#(exercises, profile))
+  }
+
+  case res {
+    Ok(#(exercises, option.Some(profile))) ->
+      view.rows(exercises, profile.weight_unit, profile.one_rep_max_algorithm)
+      |> web.html_response(200)
+    Ok(#(_, option.None)) ->
+      web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       view.rows_error("Could not load exercises.") |> web.html_response(500)

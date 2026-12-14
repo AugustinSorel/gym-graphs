@@ -1,9 +1,11 @@
 import gleam/list
 import gleam/option
 import gleam/result
+import gleam/time/timestamp.{type Timestamp}
 import gym_graphs/db
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/session.{type AuthSession}
+import gym_graphs/weight.{type Weight}
 import gym_graphs/workout/sql
 import gym_graphs/workout/tag.{type Tag}
 import pog
@@ -16,8 +18,23 @@ pub type Cursor {
   Cursor(name: String, id: Id(Exercise))
 }
 
+pub type SetPerformance {
+  SetPerformance(weight: Weight, repetitions: Int)
+}
+
+pub type Summary {
+  Summary(
+    id: Id(Exercise),
+    name: String,
+    latest_set: option.Option(SetPerformance),
+    previous_set: option.Option(SetPerformance),
+    set_count: Int,
+    latest_done_at: option.Option(Timestamp),
+  )
+}
+
 pub type Page {
-  Page(rows: List(Exercise), next_cursor: option.Option(Cursor))
+  Page(rows: List(Summary), next_cursor: option.Option(Cursor))
 }
 
 const page_size = 10
@@ -36,7 +53,14 @@ pub fn for_session(
       )
       |> result.map(fn(returned) {
         list.map(returned.rows, fn(row) {
-          Exercise(id.from_int(row.id), row.name)
+          Summary(
+            id.from_int(row.id),
+            row.name,
+            performance(row.latest_weight_in_g, row.latest_repetitions),
+            performance(row.previous_weight_in_g, row.previous_repetitions),
+            row.set_count,
+            row.latest_done_at,
+          )
         })
       })
     option.Some(Cursor(name, exercise_id)) ->
@@ -49,7 +73,14 @@ pub fn for_session(
       )
       |> result.map(fn(returned) {
         list.map(returned.rows, fn(row) {
-          Exercise(id.from_int(row.id), row.name)
+          Summary(
+            id.from_int(row.id),
+            row.name,
+            performance(row.latest_weight_in_g, row.latest_repetitions),
+            performance(row.previous_weight_in_g, row.previous_repetitions),
+            row.set_count,
+            row.latest_done_at,
+          )
         })
       })
   })
@@ -66,6 +97,14 @@ pub fn for_session(
   }
 
   Ok(Page(rows, next_cursor))
+}
+
+fn performance(grams: option.Option(Int), reps: option.Option(Int)) {
+  case grams, reps {
+    option.Some(grams), option.Some(reps) ->
+      option.Some(SetPerformance(weight.from_grams(grams), reps))
+    _, _ -> option.None
+  }
 }
 
 pub fn all_for_session(

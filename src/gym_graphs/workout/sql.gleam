@@ -5,6 +5,8 @@
 ////
 
 import gleam/dynamic/decode
+import gleam/option.{type Option}
+import gleam/time/timestamp.{type Timestamp}
 import pog
 
 /// A row you get from running the `count_exercises_by_auth_session` query
@@ -313,7 +315,16 @@ order by t.name, t.id;
 /// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
 ///
 pub type SelectExercisesAfterCursorByAuthSessionRow {
-  SelectExercisesAfterCursorByAuthSessionRow(id: Int, name: String)
+  SelectExercisesAfterCursorByAuthSessionRow(
+    id: Int,
+    name: String,
+    latest_weight_in_g: Option(Int),
+    latest_repetitions: Option(Int),
+    previous_weight_in_g: Option(Int),
+    previous_repetitions: Option(Int),
+    set_count: Int,
+    latest_done_at: Option(Timestamp),
+  )
 }
 
 /// Runs the `select_exercises_after_cursor_by_auth_session` query
@@ -335,12 +346,47 @@ pub fn select_exercises_after_cursor_by_auth_session(
   let decoder = {
     use id <- decode.field(0, decode.int)
     use name <- decode.field(1, decode.string)
-    decode.success(SelectExercisesAfterCursorByAuthSessionRow(id:, name:))
+    use latest_weight_in_g <- decode.field(2, decode.optional(decode.int))
+    use latest_repetitions <- decode.field(3, decode.optional(decode.int))
+    use previous_weight_in_g <- decode.field(4, decode.optional(decode.int))
+    use previous_repetitions <- decode.field(5, decode.optional(decode.int))
+    use set_count <- decode.field(6, decode.int)
+    use latest_done_at <- decode.field(
+      7,
+      decode.optional(pog.timestamp_decoder()),
+    )
+    decode.success(SelectExercisesAfterCursorByAuthSessionRow(
+      id:,
+      name:,
+      latest_weight_in_g:,
+      latest_repetitions:,
+      previous_weight_in_g:,
+      previous_repetitions:,
+      set_count:,
+      latest_done_at:,
+    ))
   }
 
-  "select e.id, e.name
+  "select e.id, e.name,
+  summary.latest_weight_in_g, summary.latest_repetitions,
+  summary.previous_weight_in_g, summary.previous_repetitions,
+  coalesce(summary.set_count, 0)::int as set_count,
+  summary.latest_done_at
 from exercises e
 join auth_sessions s on s.user_id = e.user_id
+left join lateral (
+  select st.weight_in_g as latest_weight_in_g,
+    st.repetitions as latest_repetitions,
+    st.done_at as latest_done_at,
+    lead(st.weight_in_g) over recency as previous_weight_in_g,
+    lead(st.repetitions) over recency as previous_repetitions,
+    count(*) over ()::int as set_count
+  from sets st
+  where st.exercise_id = e.id
+  window recency as (order by st.done_at desc, st.id desc)
+  order by st.done_at desc, st.id desc
+  limit 1
+) summary on true
 where s.id = $1
   and (e.name, e.id) > ($2::text, $3::bigint)
 order by e.name, e.id
@@ -362,7 +408,16 @@ limit $4::bigint;
 /// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
 ///
 pub type SelectExercisesByAuthSessionRow {
-  SelectExercisesByAuthSessionRow(id: Int, name: String)
+  SelectExercisesByAuthSessionRow(
+    id: Int,
+    name: String,
+    latest_weight_in_g: Option(Int),
+    latest_repetitions: Option(Int),
+    previous_weight_in_g: Option(Int),
+    previous_repetitions: Option(Int),
+    set_count: Int,
+    latest_done_at: Option(Timestamp),
+  )
 }
 
 /// Runs the `select_exercises_by_auth_session` query
@@ -379,12 +434,47 @@ pub fn select_exercises_by_auth_session(
   let decoder = {
     use id <- decode.field(0, decode.int)
     use name <- decode.field(1, decode.string)
-    decode.success(SelectExercisesByAuthSessionRow(id:, name:))
+    use latest_weight_in_g <- decode.field(2, decode.optional(decode.int))
+    use latest_repetitions <- decode.field(3, decode.optional(decode.int))
+    use previous_weight_in_g <- decode.field(4, decode.optional(decode.int))
+    use previous_repetitions <- decode.field(5, decode.optional(decode.int))
+    use set_count <- decode.field(6, decode.int)
+    use latest_done_at <- decode.field(
+      7,
+      decode.optional(pog.timestamp_decoder()),
+    )
+    decode.success(SelectExercisesByAuthSessionRow(
+      id:,
+      name:,
+      latest_weight_in_g:,
+      latest_repetitions:,
+      previous_weight_in_g:,
+      previous_repetitions:,
+      set_count:,
+      latest_done_at:,
+    ))
   }
 
-  "select e.id, e.name
+  "select e.id, e.name,
+  summary.latest_weight_in_g, summary.latest_repetitions,
+  summary.previous_weight_in_g, summary.previous_repetitions,
+  coalesce(summary.set_count, 0)::int as set_count,
+  summary.latest_done_at
 from exercises e
 join auth_sessions s on s.user_id = e.user_id
+left join lateral (
+  select st.weight_in_g as latest_weight_in_g,
+    st.repetitions as latest_repetitions,
+    st.done_at as latest_done_at,
+    lead(st.weight_in_g) over recency as previous_weight_in_g,
+    lead(st.repetitions) over recency as previous_repetitions,
+    count(*) over ()::int as set_count
+  from sets st
+  where st.exercise_id = e.id
+  window recency as (order by st.done_at desc, st.id desc)
+  order by st.done_at desc, st.id desc
+  limit 1
+) summary on true
 where s.id = $1
 order by e.name, e.id
 limit $2::bigint;

@@ -1,16 +1,24 @@
 import formal/form.{type Form}
 import gleam/bool
+import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option
+import gleam/order
 import gleam/result
 import gleam/string
+import gleam/time/duration
+import gleam/time/timestamp
 import gleam/uri
 import gym_graphs/id
+import gym_graphs/identity/account.{type OneRepMaxAlgorithm}
 import gym_graphs/web/exercise/form.{type CreateExercise} as _
+import gym_graphs/web/format
 import gym_graphs/web/layout
 import gym_graphs/web/ui
+import gym_graphs/weight.{type WeightUnit}
 import gym_graphs/workout/exercise.{type Page}
+import gym_graphs/workout/one_rep_max
 import gym_graphs/workout/tag.{type Tag}
 import lustre/attribute
 import lustre/element.{type Element}
@@ -20,6 +28,8 @@ pub fn page(
   exercise_count: Int,
   tags: List(Tag),
   exercises: Page,
+  weight_unit: WeightUnit,
+  algorithm: OneRepMaxAlgorithm,
 ) -> Element(a) {
   page_layout([
     html.header([attribute.class("grid grid-cols-[1fr_auto] gap-4")], [
@@ -74,6 +84,42 @@ pub fn page(
               ],
               [html.text("name")],
             ),
+            html.th(
+              [
+                attribute.scope("col"),
+                attribute.class(
+                  "h-10 p-4 pr-0 lg:pr-4 align-middle font-semibold text-outline uppercase text-xs tracking-wide text-right lg:text-left w-34",
+                ),
+              ],
+              [
+                html.text("last 1"),
+                html.abbr(
+                  [
+                    attribute.title("rep maximum"),
+                    attribute.class("no-underline"),
+                  ],
+                  [html.text("rm")],
+                ),
+              ],
+            ),
+            html.th(
+              [
+                attribute.scope("col"),
+                attribute.class(
+                  "h-10 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide lg:table-cell hidden w-18",
+                ),
+              ],
+              [html.text("sets")],
+            ),
+            html.th(
+              [
+                attribute.scope("col"),
+                attribute.class(
+                  "h-10 pr-0 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide lg:table-cell hidden w-34",
+                ),
+              ],
+              [html.text("last set")],
+            ),
           ]),
         ]),
         case exercises.rows {
@@ -82,6 +128,7 @@ pub fn page(
               html.tr([], [
                 html.td(
                   [
+                    attribute.colspan(4),
                     attribute.class(
                       "border-b-2 border-dotted border-outline/50 py-12 text-center",
                     ),
@@ -106,14 +153,19 @@ pub fn page(
                 ),
               ]),
             ])
-          _ -> rows(exercises)
+          _ -> rows(exercises, weight_unit, algorithm)
         },
       ],
     ),
   ])
 }
 
-pub fn rows(exercises: Page) -> Element(a) {
+pub fn rows(
+  exercises: Page,
+  weight_unit: WeightUnit,
+  algorithm: OneRepMaxAlgorithm,
+) -> Element(a) {
+  let now = timestamp.system_time()
   element.fragment([
     html.tbody(
       [],
@@ -132,6 +184,42 @@ pub fn rows(exercises: Page) -> Element(a) {
                 ),
               ],
               [html.text(exercise.name)],
+            ),
+            latest_one_rep_max_cell(exercise, weight_unit, algorithm),
+            html.td(
+              [
+                attribute.class(
+                  "p-4 align-middle text-outline lg:table-cell hidden",
+                ),
+              ],
+              [
+                html.text(case exercise.set_count {
+                  0 -> "-"
+                  count -> format.integer(count)
+                }),
+              ],
+            ),
+            html.td(
+              [
+                attribute.class(
+                  "pr-0 p-4 align-middle text-outline lg:table-cell hidden whitespace-nowrap",
+                ),
+              ],
+              [
+                case exercise.latest_done_at {
+                  option.None -> html.text("-")
+                  option.Some(done_at) ->
+                    html.time(
+                      [
+                        attribute.datetime(timestamp.to_rfc3339(
+                          done_at,
+                          duration.seconds(0),
+                        )),
+                      ],
+                      [html.text(format.time_ago(done_at, now))],
+                    )
+                },
+              ],
             ),
           ],
         )
@@ -159,21 +247,25 @@ pub fn rows(exercises: Page) -> Element(a) {
           ],
           [
             html.tr([attribute.class("[.htmx-request_&]:hidden")], [
-              html.td([attribute.class("py-3 text-center")], [
-                ui.button(
-                  ui.ButtonLink,
-                  [
-                    attribute.type_("button"),
-                    attribute.class("text-outline font-normal no-underline"),
-                  ],
-                  [html.text("load more")],
-                ),
-              ]),
+              html.td(
+                [attribute.colspan(4), attribute.class("py-3 text-center")],
+                [
+                  ui.button(
+                    ui.ButtonLink,
+                    [
+                      attribute.type_("button"),
+                      attribute.class("text-outline font-normal no-underline"),
+                    ],
+                    [html.text("load more")],
+                  ),
+                ],
+              ),
             ]),
             ..list.repeat(
               html.tr([attribute.class("hidden [.htmx-request_&]:table-row")], [
                 html.td(
                   [
+                    attribute.colspan(4),
                     attribute.aria_hidden(True),
                     attribute.class(
                       "animate-pulse motion-reduce:animate-none h-13 bg-[radial-gradient(circle,color-mix(in_srgb,var(--outline)_50%,transparent)_30%,transparent_40%)] bg-bottom bg-[size:4px_2px] bg-repeat-x",
@@ -190,15 +282,69 @@ pub fn rows(exercises: Page) -> Element(a) {
   ])
 }
 
+fn latest_one_rep_max_cell(
+  exercise: exercise.Summary,
+  unit: WeightUnit,
+  algorithm: OneRepMaxAlgorithm,
+) -> Element(a) {
+  let attributes = [
+    attribute.class(
+      "p-4 pr-0 lg:pr-4 align-middle text-outline text-right lg:text-left whitespace-nowrap",
+    ),
+  ]
+  html.td(attributes, [
+    case exercise.latest_set {
+      option.None -> html.text("-")
+      option.Some(latest_set) -> {
+        let latest =
+          one_rep_max.calculate(
+            weight.in_grams(latest_set.weight),
+            latest_set.repetitions,
+            algorithm,
+          )
+        case latest <=. 0.0 {
+          True -> html.text("-")
+          False ->
+            element.fragment([
+              ui.display_weight(weight.from_grams(float.round(latest)), unit),
+              case exercise.previous_set {
+                option.None -> element.none()
+                option.Some(previous_set) -> {
+                  let previous =
+                    one_rep_max.calculate(
+                      weight.in_grams(previous_set.weight),
+                      previous_set.repetitions,
+                      algorithm,
+                    )
+                  let #(label, symbol) = case float.compare(latest, previous) {
+                    order.Gt -> #("up", " \u{2191}")
+                    order.Lt -> #("down", " \u{2193}")
+                    order.Eq -> #("unchanged", " -")
+                  }
+                  html.span([attribute.aria_label(label)], [html.text(symbol)])
+                }
+              },
+            ])
+        }
+      }
+    },
+  ])
+}
+
 pub fn rows_error(message: String) -> Element(a) {
   html.tbody([], [
     html.tr([], [
-      html.td([attribute.class("py-4 text-center space-y-2")], [
-        html.p([attribute.role("alert"), attribute.class("text-error")], [
-          html.text(message),
-        ]),
-        ui.link([attribute.href("/exercises")], [html.text("Reload exercises")]),
-      ]),
+      html.td(
+        [attribute.colspan(4), attribute.class("py-4 text-center space-y-2")],
+        [
+          html.p([attribute.role("alert"), attribute.class("text-error")], [
+            html.text(message),
+          ]),
+          ui.link([attribute.href("/exercises")], [
+            html.text("Reload exercises"),
+          ]),
+        ],
+      ),
     ]),
   ])
 }
