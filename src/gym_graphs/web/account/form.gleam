@@ -1,9 +1,8 @@
 import formal/form.{type Form}
 import gleam/result
 import gleam/string
-import gym_graphs/identity/account.{
-  type Name, type OneRepMaxAlgorithm, type WeightUnit,
-}
+import gym_graphs/identity/account.{type Name, type OneRepMaxAlgorithm}
+import gym_graphs/weight.{type WeightUnit}
 
 pub fn one_rep_max_algorithm() -> Form(OneRepMaxAlgorithm) {
   form.new({
@@ -37,9 +36,9 @@ fn name_field() {
 fn weight_unit_field() {
   form.parse(fn(values) {
     case values {
-      ["kg"] -> Ok(account.Kg)
-      ["lbs"] -> Ok(account.Lbs)
-      _ -> Error(#(account.Kg, "Choose kg or lbs."))
+      ["kg"] -> Ok(weight.Kg)
+      ["lbs"] -> Ok(weight.Lbs)
+      _ -> Error(#(weight.Kg, "Choose kg or lbs."))
     }
   })
 }

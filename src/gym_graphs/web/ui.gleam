@@ -1,26 +1,25 @@
 import gleam/bool
 import gleam/list
 import gleam/string
+import gym_graphs/web/format
+import gym_graphs/weight.{type Weight, type WeightUnit}
 import lustre/attribute.{type Attribute}
 import lustre/element.{type Element}
 import lustre/element/html
 import lustre/element/svg
 
-// pub fn display_weight(value: Weight, weight_unit: WeightUnit) -> Element(a) {
-//   let weight.DisplayWeight(value: formatted, unit:) =
-//     weight.display(value, weight_unit)
-
-//   element.fragment([
-//     html.text(formatted),
-//     html.abbr(
-//       [
-//         attribute.title(weight.unit_name(unit)),
-//         attribute.class("ml-1 text-sm font-normal text-outline no-underline"),
-//       ],
-//       [html.text(weight.unit_abbreviation(unit))],
-//     ),
-//   ])
-// }
+pub fn display_weight(value: Weight, unit: WeightUnit) -> Element(a) {
+  element.fragment([
+    html.text(format.weight(value, unit)),
+    html.abbr(
+      [
+        attribute.title(weight.unit_name(unit)),
+        attribute.class("ml-1 text-sm font-normal text-outline no-underline"),
+      ],
+      [html.text(weight.unit_abbreviation(unit))],
+    ),
+  ])
+}
 
 pub fn nav_bar(path: String) -> Element(a) {
   let links = [

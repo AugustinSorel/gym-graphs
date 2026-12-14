@@ -7,12 +7,13 @@ import gleam/result
 import gleam/string
 import gym_graphs/id
 import gym_graphs/identity/account.{
-  type Name, type OneRepMaxAlgorithm, type Profile, type WeightUnit,
+  type Name, type OneRepMaxAlgorithm, type Profile,
 }
 import gym_graphs/identity/email
 import gym_graphs/web/account/form as account_form
 import gym_graphs/web/layout
 import gym_graphs/web/ui
+import gym_graphs/weight.{type WeightUnit}
 import gym_graphs/workout/tag.{type Tag}
 import lustre/attribute
 import lustre/element.{type Element}
@@ -159,10 +160,7 @@ pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
           ),
           account_form.weight_unit()
             |> form.add_values([
-              #(
-                "weight_unit",
-                account.weight_unit_to_string(profile.weight_unit),
-              ),
+              #("weight_unit", weight.unit_abbreviation(profile.weight_unit)),
             ])
             |> weight_unit_form(),
           theme_preference_row(),

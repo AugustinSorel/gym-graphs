@@ -8,6 +8,7 @@ import gym_graphs/id.{type Id}
 import gym_graphs/identity/email.{type Email}
 import gym_graphs/identity/session.{type AuthSession}
 import gym_graphs/identity/sql
+import gym_graphs/weight.{type WeightUnit}
 import pog
 
 pub type Profile {
@@ -92,18 +93,6 @@ pub fn one_rep_max_algorithm_to_string(
   }
 }
 
-pub type WeightUnit {
-  Kg
-  Lbs
-}
-
-pub fn weight_unit_to_string(unit: WeightUnit) -> String {
-  case unit {
-    Kg -> "kg"
-    Lbs -> "lbs"
-  }
-}
-
 pub type AccountError {
   AuthSessionNotFound
   AccountDbError(pog.QueryError)
@@ -118,8 +107,8 @@ pub fn profile_for_session(db: pog.Connection, session_id: Id(AuthSession)) {
         name: Name(row.name),
         email_address: email.from_string(row.email_address),
         weight_unit: case row.weight_unit {
-          sql.Kg -> Kg
-          sql.Lbs -> Lbs
+          sql.Kg -> weight.Kg
+          sql.Lbs -> weight.Lbs
         },
         one_rep_max_algorithm: case row.one_rep_max_algorithm {
           sql.Adams -> Adams
@@ -163,8 +152,8 @@ pub fn update_weight_unit(
   unit: WeightUnit,
 ) -> Result(Nil, AccountError) {
   let sql_unit = case unit {
-    Kg -> sql.Kg
-    Lbs -> sql.Lbs
+    weight.Kg -> sql.Kg
+    weight.Lbs -> sql.Lbs
   }
   sql.update_account_weight_unit_by_auth_session(
     db,
