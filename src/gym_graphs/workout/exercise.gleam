@@ -34,7 +34,11 @@ pub type Summary {
 }
 
 pub type Page {
-  Page(rows: List(Summary), next_cursor: option.Option(Cursor))
+  Page(
+    rows: List(Summary),
+    next_cursor: option.Option(Cursor),
+    filter_tag_ids: List(Int),
+  )
 }
 
 const page_size = 10
@@ -43,6 +47,7 @@ pub fn for_session(
   db: pog.Connection,
   session_id: Id(AuthSession),
   cursor: option.Option(Cursor),
+  filter_tag_ids: List(Int),
 ) -> Result(Page, pog.QueryError) {
   use exercises <- result.try(case cursor {
     option.None ->
@@ -50,6 +55,7 @@ pub fn for_session(
         db,
         id.to_int(session_id),
         page_size + 1,
+        filter_tag_ids,
       )
       |> result.map(fn(returned) {
         list.map(returned.rows, fn(row) {
@@ -70,6 +76,7 @@ pub fn for_session(
         name,
         id.to_int(exercise_id),
         page_size + 1,
+        filter_tag_ids,
       )
       |> result.map(fn(returned) {
         list.map(returned.rows, fn(row) {
@@ -96,7 +103,7 @@ pub fn for_session(
     False -> option.None
   }
 
-  Ok(Page(rows, next_cursor))
+  Ok(Page(rows, next_cursor, filter_tag_ids))
 }
 
 fn performance(grams: option.Option(Int), reps: option.Option(Int)) {

@@ -339,6 +339,7 @@ pub fn select_exercises_after_cursor_by_auth_session(
   arg_2: String,
   arg_3: Int,
   arg_4: Int,
+  arg_5: List(Int),
 ) -> Result(
   pog.Returned(SelectExercisesAfterCursorByAuthSessionRow),
   pog.QueryError,
@@ -389,6 +390,15 @@ left join lateral (
 ) summary on true
 where s.id = $1
   and (e.name, e.id) > ($2::text, $3::bigint)
+  and (
+    cardinality($5::integer[]) = 0
+    or exists (
+      select 1
+      from exercise_tags et
+      join tags t on t.id = et.tag_id and t.user_id = e.user_id
+      where et.exercise_id = e.id and et.tag_id = any($5::integer[])
+    )
+  )
 order by e.name, e.id
 limit $4::bigint;
 "
@@ -397,6 +407,7 @@ limit $4::bigint;
   |> pog.parameter(pog.text(arg_2))
   |> pog.parameter(pog.int(arg_3))
   |> pog.parameter(pog.int(arg_4))
+  |> pog.parameter(pog.array(fn(value) { pog.int(value) }, arg_5))
   |> pog.returning(decoder)
   |> pog.execute(db)
 }
@@ -430,6 +441,7 @@ pub fn select_exercises_by_auth_session(
   db: pog.Connection,
   s_id: Int,
   arg_2: Int,
+  arg_3: List(Int),
 ) -> Result(pog.Returned(SelectExercisesByAuthSessionRow), pog.QueryError) {
   let decoder = {
     use id <- decode.field(0, decode.int)
@@ -476,12 +488,22 @@ left join lateral (
   limit 1
 ) summary on true
 where s.id = $1
+  and (
+    cardinality($3::integer[]) = 0
+    or exists (
+      select 1
+      from exercise_tags et
+      join tags t on t.id = et.tag_id and t.user_id = e.user_id
+      where et.exercise_id = e.id and et.tag_id = any($3::integer[])
+    )
+  )
 order by e.name, e.id
 limit $2::bigint;
 "
   |> pog.query
   |> pog.parameter(pog.int(s_id))
   |> pog.parameter(pog.int(arg_2))
+  |> pog.parameter(pog.array(fn(value) { pog.int(value) }, arg_3))
   |> pog.returning(decoder)
   |> pog.execute(db)
 }

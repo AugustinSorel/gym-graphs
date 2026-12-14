@@ -1,4 +1,5 @@
 import formal/form
+import gleam/http/request
 import gleam/int
 import gleam/list
 import gleam/option
@@ -17,11 +18,13 @@ import gym_graphs/workout/tag
 import wisp.{type Request}
 
 pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
+  let filter_tag_ids = filter_tag_ids(req)
+
   let res = {
     use count <- result.try(exercise.count_for_session(ctx.db, auth_session_id))
     use tags <- result.try(tag.all_for_session(ctx.db, auth_session_id))
     use exercises <- result.try({
-      exercise.for_session(ctx.db, auth_session_id, option.None)
+      exercise.for_session(ctx.db, auth_session_id, option.None, filter_tag_ids)
     })
     use profile <- result.try(account.profile_for_session(
       ctx.db,
@@ -33,14 +36,27 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
 
   case res {
     Ok(#(count, tags, exercises, option.Some(profile))) ->
-      view.page(
-        count,
-        tags,
-        exercises,
-        profile.weight_unit,
-        profile.one_rep_max_algorithm,
-      )
-      |> web.document_response(200)
+      case
+        request.get_header(req, "hx-request") == Ok("true")
+        && request.get_header(req, "hx-history-restore-request") != Ok("true")
+      {
+        True ->
+          view.table(
+            exercises,
+            profile.weight_unit,
+            profile.one_rep_max_algorithm,
+          )
+          |> web.html_response(200)
+        False ->
+          view.page(
+            count,
+            tags,
+            exercises,
+            profile.weight_unit,
+            profile.one_rep_max_algorithm,
+          )
+          |> web.document_response(200)
+      }
     Ok(#(_, _, _, option.None)) ->
       web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
     Error(error) -> {
@@ -71,7 +87,12 @@ pub fn rows_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
 
   let res = {
     use exercises <- result.try({
-      exercise.for_session(ctx.db, auth_session_id, option.Some(cursor))
+      exercise.for_session(
+        ctx.db,
+        auth_session_id,
+        option.Some(cursor),
+        filter_tag_ids(req),
+      )
     })
 
     use profile <- result.try({
@@ -92,6 +113,19 @@ pub fn rows_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
       view.rows_error("Could not load exercises.") |> web.html_response(500)
     }
   }
+}
+
+pub fn filter_tag_ids(req: Request) -> List(Int) {
+  wisp.get_query(req)
+  |> list.filter_map(fn(pair) {
+    let #(name, value) = pair
+
+    case name {
+      "filter_tag_ids" -> int.parse(value)
+      _ -> Error(Nil)
+    }
+  })
+  |> list.unique()
 }
 
 pub fn view_create_page(

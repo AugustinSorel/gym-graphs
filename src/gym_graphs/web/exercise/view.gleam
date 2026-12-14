@@ -31,6 +31,12 @@ pub fn page(
   weight_unit: WeightUnit,
   algorithm: OneRepMaxAlgorithm,
 ) -> Element(a) {
+  let selected_count =
+    tags
+    |> list.filter(fn(tag) {
+      list.contains(exercises.filter_tag_ids, id.to_int(tag.id))
+    })
+    |> list.length()
   page_layout([
     html.header([attribute.class("grid grid-cols-[1fr_auto] gap-4")], [
       html.h1([attribute.class("text-outline uppercase text-sm")], [
@@ -47,117 +53,178 @@ pub fn page(
                   "cursor-pointer text-outline text-xs select-none outline-none focus-visible:ring-3 focus-visible:ring-offset-4 focus-visible:ring-offset-surface",
                 ),
               ],
-              [html.text("filters")],
-            ),
-            html.fieldset(
               [
-                attribute.class(
-                  "border-b-2 border-outline/50 border-dotted pb-6",
+                html.text("filters"),
+                html.output(
+                  [
+                    attribute.id("filter-count"),
+                    attribute.class(
+                      "[&:not(:empty)]:before:content-['_('] [&:not(:empty)]:after:content-[')']",
+                    ),
+                  ],
+                  [
+                    html.text(case selected_count {
+                      0 -> ""
+                      count -> int.to_string(count)
+                    }),
+                  ],
+                ),
+              ],
+            ),
+            html.form(
+              [
+                attribute.id("exercises-filter-form"),
+                attribute.action("/exercises"),
+                attribute.method("get"),
+                attribute.attribute("hx-get", "/exercises"),
+                attribute.attribute("hx-trigger", "change"),
+                attribute.attribute("hx-target", "#exercises-table"),
+                attribute.attribute("hx-swap", "outerHTML"),
+                attribute.attribute("hx-push-url", "true"),
+                attribute.attribute("hx-sync", "#exercises-page:replace"),
+                attribute.attribute(
+                  "hx-on:change",
+                  "var count = this.querySelectorAll('input:checked').length; document.getElementById('filter-count').textContent = count > 0 ? String(count) : '';",
                 ),
               ],
               [
-                html.legend([attribute.class("sr-only")], [html.text("tags")]),
-                html.div(
-                  [attribute.class("flex flex-wrap gap-2")],
-                  list.map(tags, tag_option(_, "filter_tag_ids", False)),
+                html.fieldset(
+                  [
+                    attribute.class(
+                      "border-b-2 border-outline/50 border-dotted pb-6",
+                    ),
+                  ],
+                  [
+                    html.legend([attribute.class("sr-only")], [
+                      html.text("tags"),
+                    ]),
+                    html.div(
+                      [attribute.class("flex flex-wrap gap-2")],
+                      list.map(tags, fn(tag) {
+                        tag_option(
+                          tag,
+                          "filter_tag_ids",
+                          list.contains(
+                            exercises.filter_tag_ids,
+                            id.to_int(tag.id),
+                          ),
+                        )
+                      }),
+                    ),
+                  ],
                 ),
               ],
             ),
           ])
       },
     ]),
-    html.table(
-      [
-        attribute.id("exercises-table"),
-        attribute.class("caption-bottom text-sm table-fixed w-full"),
-      ],
-      [
-        html.caption([attribute.class("sr-only")], [html.text("exercises")]),
-        html.thead([attribute.class("border-b-2 text-nowrap")], [
-          html.tr([], [
-            html.th(
-              [
-                attribute.scope("col"),
-                attribute.class(
-                  "h-10 pl-0 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide",
-                ),
-              ],
-              [html.text("name")],
-            ),
-            html.th(
-              [
-                attribute.scope("col"),
-                attribute.class(
-                  "h-10 p-4 pr-0 lg:pr-4 align-middle font-semibold text-outline uppercase text-xs tracking-wide text-right lg:text-left w-34",
-                ),
-              ],
-              [
-                html.text("last 1"),
-                html.abbr(
-                  [
-                    attribute.title("rep maximum"),
-                    attribute.class("no-underline"),
-                  ],
-                  [html.text("rm")],
-                ),
-              ],
-            ),
-            html.th(
-              [
-                attribute.scope("col"),
-                attribute.class(
-                  "h-10 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide lg:table-cell hidden w-18",
-                ),
-              ],
-              [html.text("sets")],
-            ),
-            html.th(
-              [
-                attribute.scope("col"),
-                attribute.class(
-                  "h-10 pr-0 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide lg:table-cell hidden w-34",
-                ),
-              ],
-              [html.text("last set")],
-            ),
-          ]),
-        ]),
-        case exercises.rows {
-          [] ->
-            html.tbody([], [
-              html.tr([], [
-                html.td(
-                  [
-                    attribute.colspan(4),
-                    attribute.class(
-                      "border-b-2 border-dotted border-outline/50 py-12 text-center",
-                    ),
-                  ],
-                  [
-                    html.p([attribute.class("font-semibold")], [
-                      html.text("no exercises yet"),
-                    ]),
-                    html.p([attribute.class("mt-2 text-outline text-sm")], [
-                      html.text(
-                        "Add your first exercise to start tracking your workouts.",
-                      ),
-                    ]),
-                    ui.link(
-                      [
-                        attribute.href("/exercises/new"),
-                        attribute.class("mt-5 inline-block"),
-                      ],
-                      [html.text("+ add exercise")],
-                    ),
-                  ],
-                ),
-              ]),
-            ])
-          _ -> rows(exercises, weight_unit, algorithm)
-        },
-      ],
-    ),
+    table(exercises, weight_unit, algorithm),
   ])
+}
+
+pub fn table(
+  exercises: Page,
+  weight_unit: WeightUnit,
+  algorithm: OneRepMaxAlgorithm,
+) -> Element(a) {
+  use <- bool.guard(
+    when: list.is_empty(exercises.rows),
+    return: case exercises.filter_tag_ids {
+      [_, ..] ->
+        html.div(
+          [
+            attribute.id("exercises-table"),
+            attribute.class("py-12 text-center text-outline"),
+          ],
+          [html.text("no exercises match these filters")],
+        )
+      [] ->
+        html.div(
+          [
+            attribute.id("exercises-table"),
+            attribute.class(
+              "border-b-2 border-dotted border-outline/50 py-12 text-center",
+            ),
+          ],
+          [
+            html.p([attribute.class("font-semibold")], [
+              html.text("no exercises yet"),
+            ]),
+            html.p([attribute.class("mt-2 text-outline text-sm")], [
+              html.text(
+                "Add your first exercise to start tracking your workouts.",
+              ),
+            ]),
+            ui.link(
+              [
+                attribute.href("/exercises/new"),
+                attribute.class("mt-5 inline-block"),
+              ],
+              [html.text("+ add exercise")],
+            ),
+          ],
+        )
+    },
+  )
+  html.table(
+    [
+      attribute.id("exercises-table"),
+      attribute.class("caption-bottom text-sm table-fixed w-full"),
+    ],
+    [
+      html.caption([attribute.class("sr-only")], [html.text("exercises")]),
+      html.thead([attribute.class("border-b-2 text-nowrap")], [
+        html.tr([], [
+          html.th(
+            [
+              attribute.scope("col"),
+              attribute.class(
+                "h-10 pl-0 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide",
+              ),
+            ],
+            [html.text("name")],
+          ),
+          html.th(
+            [
+              attribute.scope("col"),
+              attribute.class(
+                "h-10 p-4 pr-0 lg:pr-4 align-middle font-semibold text-outline uppercase text-xs tracking-wide text-right lg:text-left w-34",
+              ),
+            ],
+            [
+              html.text("last 1"),
+              html.abbr(
+                [
+                  attribute.title("rep maximum"),
+                  attribute.class("no-underline"),
+                ],
+                [html.text("rm")],
+              ),
+            ],
+          ),
+          html.th(
+            [
+              attribute.scope("col"),
+              attribute.class(
+                "h-10 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide lg:table-cell hidden w-18",
+              ),
+            ],
+            [html.text("sets")],
+          ),
+          html.th(
+            [
+              attribute.scope("col"),
+              attribute.class(
+                "h-10 pr-0 p-4 text-left align-middle font-semibold text-outline uppercase text-xs tracking-wide lg:table-cell hidden w-34",
+              ),
+            ],
+            [html.text("last set")],
+          ),
+        ]),
+      ]),
+      rows(exercises, weight_unit, algorithm),
+    ],
+  )
 }
 
 pub fn rows(
@@ -236,12 +303,19 @@ pub fn rows(
               "/exercises/rows?cursor="
                 <> int.to_string(id.to_int(cursor.id))
                 <> "&after_name="
-                <> uri.percent_encode(cursor.name),
+                <> uri.percent_encode(cursor.name)
+                <> string.concat(
+                list.map(exercises.filter_tag_ids, fn(tag_id) {
+                  "&filter_tag_ids="
+                  <> uri.percent_encode(int.to_string(tag_id))
+                }),
+              ),
             ),
             attribute.attribute("hx-trigger", "revealed, click target:button"),
             attribute.attribute("hx-target", "#exercises-load-more"),
             attribute.attribute("hx-swap", "outerHTML"),
             attribute.attribute("hx-include", "none"),
+            attribute.attribute("hx-sync", "#exercises-page:abort"),
             attribute.attribute("hx-disable", "find button"),
             attribute.aria_label("Loading more exercises"),
           ],
@@ -474,6 +548,7 @@ fn page_layout(children: List(Element(a))) -> Element(a) {
     ui.nav_bar("/exercises"),
     html.main(
       [
+        attribute.id("exercises-page"),
         attribute.class(
           "flex flex-col py-10 px-5 lg:px-10 gap-10 lg:gap-20 max-w-3xl mx-auto my-10 lg:my-20",
         ),

@@ -19,5 +19,14 @@ left join lateral (
   limit 1
 ) summary on true
 where s.id = $1
+  and (
+    cardinality($3::integer[]) = 0
+    or exists (
+      select 1
+      from exercise_tags et
+      join tags t on t.id = et.tag_id and t.user_id = e.user_id
+      where et.exercise_id = e.id and et.tag_id = any($3::integer[])
+    )
+  )
 order by e.name, e.id
 limit $2::bigint;
