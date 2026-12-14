@@ -24,3 +24,17 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     }
   }
 }
+
+pub fn view_create_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  ctx: Ctx,
+) {
+  case tag.all_for_session(ctx.db, auth_session_id) {
+    Ok(tags) -> view.create_page(tags) |> web.document_response(200)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }
+  }
+}
