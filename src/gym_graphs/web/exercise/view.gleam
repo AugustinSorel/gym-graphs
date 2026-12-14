@@ -1,6 +1,11 @@
+import formal/form.{type Form}
+import gleam/bool
 import gleam/int
 import gleam/list
+import gleam/result
+import gleam/string
 import gym_graphs/id
+import gym_graphs/web/exercise/form.{type CreateExercise} as _
 import gym_graphs/web/layout
 import gym_graphs/web/ui
 import gym_graphs/workout/tag.{type Tag}
@@ -37,7 +42,7 @@ pub fn page(exercise_count: Int, tags: List(Tag)) -> Element(a) {
                 html.legend([attribute.class("sr-only")], [html.text("tags")]),
                 html.div(
                   [attribute.class("flex flex-wrap gap-2")],
-                  list.map(tags, tag_option(_, "filter_tag_ids")),
+                  list.map(tags, tag_option(_, "filter_tag_ids", False)),
                 ),
               ],
             ),
@@ -47,62 +52,107 @@ pub fn page(exercise_count: Int, tags: List(Tag)) -> Element(a) {
   ])
 }
 
-pub fn create_page(tags: List(Tag)) -> Element(a) {
+pub fn create_page(form: Form(CreateExercise), tags: List(Tag)) -> Element(a) {
   page_layout([
     html.h1([attribute.class("font-semibold text-3xl")], [
       html.text("new exercise"),
     ]),
-    html.form(
-      [
-        attribute.action("/exercises"),
-        attribute.method("post"),
-        attribute.class("flex flex-col gap-10"),
-      ],
-      [
-        html.label([attribute.class("grid gap-2")], [
+    create_form(form, tags),
+  ])
+}
+
+pub fn create_form(form: Form(CreateExercise), tags: List(Tag)) -> Element(a) {
+  let selected_ids =
+    form.field_values(form, "tag_ids") |> list.filter_map(int.parse)
+  let name_error = list.first(form.field_error_messages(form, "name"))
+  let root_error = list.first(form.field_error_messages(form, "root"))
+
+  html.form(
+    [
+      attribute.action("/exercises"),
+      attribute.method("post"),
+      attribute.attribute("hx-post", "/exercises"),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.class("flex flex-col gap-10"),
+    ],
+    [
+      html.label(
+        [attribute.class("grid gap-2 has-[>[aria-invalid=true]]:text-error")],
+        [
           html.span([attribute.class("text-outline text-sm")], [
             html.text("exercise name"),
           ]),
           ui.input([
             attribute.type_("text"),
             attribute.name("name"),
+            attribute.value(form.field_value(form, "name")),
             attribute.placeholder("bench press"),
             attribute.autocomplete("off"),
             attribute.required(True),
+            attribute.maxlength(99),
+            attribute.aria_invalid(
+              string.lowercase(bool.to_string(result.is_ok(name_error))),
+            ),
             attribute.attribute("autofocus", ""),
           ]),
-        ]),
-        case tags {
-          [] -> element.none()
-          _ ->
-            html.fieldset([attribute.class("grid gap-3")], [
-              html.legend([attribute.class("text-outline text-sm mb-3")], [
-                html.text("tags"),
-              ]),
-              html.div(
-                [attribute.class("flex flex-wrap gap-2")],
-                list.map(tags, tag_option(_, "tag_ids")),
-              ),
-            ])
-        },
-        ui.button(
-          ui.ButtonPrimary,
-          [
-            attribute.type_("submit"),
-            attribute.disabled(True),
-            attribute.title("Saving exercises is not available yet"),
-          ],
-          [html.text("save")],
-        ),
-        ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
-          html.text("cancel"),
-        ]),
-      ],
-    ),
-  ])
+          field_error(form, "name"),
+        ],
+      ),
+      case tags {
+        [] -> element.none()
+        _ ->
+          html.fieldset([attribute.class("grid gap-3")], [
+            html.legend([attribute.class("text-outline text-sm mb-3")], [
+              html.text("tags"),
+            ]),
+            html.div(
+              [attribute.class("flex flex-wrap gap-2")],
+              list.map(tags, fn(tag) {
+                tag_option(
+                  tag,
+                  "tag_ids",
+                  list.contains(selected_ids, id.to_int(tag.id)),
+                )
+              }),
+            ),
+          ])
+      },
+      field_error(form, "tag_ids"),
+      case root_error {
+        Ok(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(html.text("Could not create your exercise")),
+            ui.alert_description([], html.text(message)),
+          ])
+        Error(_) -> element.none()
+      },
+      ui.button(
+        ui.ButtonPrimary,
+        [
+          attribute.type_("submit"),
+        ],
+        [html.text("save"), ui.spinner()],
+      ),
+      ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
+        html.text("cancel"),
+      ]),
+    ],
+  )
 }
 
-fn tag_option(tag: Tag, field_name: String) -> Element(a) {
+fn field_error(form: Form(CreateExercise), field: String) -> Element(a) {
+  case list.first(form.field_error_messages(form, field)) {
+    Ok(message) ->
+      html.p([attribute.role("alert"), attribute.class("text-error text-sm")], [
+        html.text(message),
+      ])
+    Error(_) -> element.none()
+  }
+}
+
+fn tag_option(tag: Tag, field_name: String, checked: Bool) -> Element(a) {
   html.label(
     [
       attribute.class(
@@ -114,6 +164,7 @@ fn tag_option(tag: Tag, field_name: String) -> Element(a) {
         attribute.type_("checkbox"),
         attribute.name(field_name),
         attribute.value(int.to_string(id.to_int(tag.id))),
+        attribute.checked(checked),
         attribute.class("sr-only"),
       ]),
       html.text(" " <> tag.name),

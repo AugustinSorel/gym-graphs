@@ -79,6 +79,71 @@ where s.id = $1;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `create_exercise_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/create_exercise_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type CreateExerciseByAuthSessionRow {
+  CreateExerciseByAuthSessionRow(tags_valid: Bool, created: Bool)
+}
+
+/// Runs the `create_exercise_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/create_exercise_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn create_exercise_by_auth_session(
+  db: pog.Connection,
+  id: Int,
+  arg_2: String,
+  arg_3: List(Int),
+) -> Result(pog.Returned(CreateExerciseByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use tags_valid <- decode.field(0, decode.bool)
+    use created <- decode.field(1, decode.bool)
+    decode.success(CreateExerciseByAuthSessionRow(tags_valid:, created:))
+  }
+
+  "with owner as (
+    select user_id from auth_sessions where id = $1
+),
+selected_tags as (
+    select t.id
+    from tags t
+    join owner o on o.user_id = t.user_id
+    where t.id = any($3::integer[])
+),
+validation as (
+    select not exists (
+        select 1 from unnest($3::integer[]) as requested(id)
+        where not exists (select 1 from selected_tags t where t.id = requested.id)
+    ) as tags_valid
+),
+inserted as (
+    insert into exercises (user_id, name)
+    select o.user_id, $2 from owner o, validation v
+    where v.tags_valid
+    on conflict (user_id, name) do nothing
+    returning id
+),
+associations as (
+    insert into exercise_tags (exercise_id, tag_id)
+    select e.id, t.id from inserted e, selected_tags t
+)
+select v.tags_valid, exists(select 1 from inserted) as created
+from owner o, validation v;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(id))
+  |> pog.parameter(pog.text(arg_2))
+  |> pog.parameter(pog.array(fn(value) { pog.int(value) }, arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `create_tag_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/create_tag_by_auth_session.sql`.
 ///
