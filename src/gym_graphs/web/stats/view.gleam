@@ -35,7 +35,7 @@ pub fn page(summary: Summary, unit: WeightUnit) -> Element(a) {
           html.dl(
             [
               attribute.class(
-                "grid grid-cols-2 py-7 text-center relative after:absolute after:border-l-2 after:border-dotted after:border-outline/50 after:top-7 after:bottom-7 after:left-1/2 before:absolute before:border-t-2 before:border-dotted before:border-outline/50 before:left-0 before:right-0 before:top-1/2 before:-translate-x-px after:translate-y-px",
+                "grid grid-cols-2 py-7 text-center relative after:absolute after:border-l-2 after:border-dotted after:border-outline/50 after:top-7 after:bottom-7 after:left-1/2 before:absolute before:border-t-2 before:border-dotted before:border-outline/50 before:left-0 before:right-0 before:top-1/2 before:-translate-x-1 after:translate-y-px",
               ),
             ],
             [
