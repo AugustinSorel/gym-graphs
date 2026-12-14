@@ -81,8 +81,8 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     }
 
     Get, ["exercises"] -> {
-      use _auth_session <- middleware.require_auth(req, ctx)
-      exercise.view_page()
+      use auth_session <- middleware.require_auth(req, ctx)
+      exercise.view_page(req, auth_session.id, ctx)
     }
 
     Get, ["stats"] -> {

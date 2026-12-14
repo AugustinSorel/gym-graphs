@@ -7,6 +7,42 @@
 import gleam/dynamic/decode
 import pog
 
+/// A row you get from running the `count_exercises_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/count_exercises_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type CountExercisesByAuthSessionRow {
+  CountExercisesByAuthSessionRow(total_count: Int)
+}
+
+/// Runs the `count_exercises_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/count_exercises_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn count_exercises_by_auth_session(
+  db: pog.Connection,
+  arg_1: Int,
+) -> Result(pog.Returned(CountExercisesByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use total_count <- decode.field(0, decode.int)
+    decode.success(CountExercisesByAuthSessionRow(total_count:))
+  }
+
+  "select count(*) as total_count
+from exercises e
+join auth_sessions s on s.user_id = e.user_id
+where s.id = $1;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(arg_1))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `count_tags_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/count_tags_by_auth_session.sql`.
 ///
@@ -125,6 +161,44 @@ returning t.id;
   |> pog.query
   |> pog.parameter(pog.int(s_id))
   |> pog.parameter(pog.int(t_id))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
+/// A row you get from running the `select_all_tags_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_all_tags_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectAllTagsByAuthSessionRow {
+  SelectAllTagsByAuthSessionRow(id: Int, name: String)
+}
+
+/// Runs the `select_all_tags_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_all_tags_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_all_tags_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+) -> Result(pog.Returned(SelectAllTagsByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    use name <- decode.field(1, decode.string)
+    decode.success(SelectAllTagsByAuthSessionRow(id:, name:))
+  }
+
+  "select t.id, t.name
+from tags t
+join auth_sessions s on s.user_id = t.user_id
+where s.id = $1
+order by t.name, t.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
   |> pog.returning(decoder)
   |> pog.execute(db)
 }

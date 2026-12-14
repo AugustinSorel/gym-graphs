@@ -21,6 +21,16 @@ pub type Page {
 
 const page_size = 10
 
+pub fn all_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+) -> Result(List(Tag), pog.QueryError) {
+  sql.select_all_tags_by_auth_session(db, id.to_int(session_id))
+  |> result.map(fn(returned) {
+    list.map(returned.rows, fn(row) { Tag(id.from_int(row.id), row.name) })
+  })
+}
+
 pub fn for_session(
   db: pog.Connection,
   session_id: Id(AuthSession),
