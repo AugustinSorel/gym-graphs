@@ -1,4 +1,6 @@
 import formal/form
+import gleam/int
+import gleam/list
 import gleam/option
 import gleam/result
 import gleam/string
@@ -19,7 +21,7 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
       account.profile_for_session(ctx.db, auth_session_id)
     })
 
-    use tags <- result.try(tag.for_session(ctx.db, auth_session_id))
+    use tags <- result.try(tag.for_session(ctx.db, auth_session_id, option.None))
 
     Ok(#(profile, tags))
   }
@@ -32,6 +34,31 @@ pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
+    }
+  }
+}
+
+pub fn tags_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
+  let cursor = {
+    use raw_id <- result.try(list.key_find(wisp.get_query(req), "cursor"))
+    use name <- result.try(list.key_find(wisp.get_query(req), "after_name"))
+    use tag_id <- result.try(int.parse(raw_id))
+
+    Ok(tag.Cursor(name, id.from_int(tag_id)))
+  }
+
+  use cursor <- web.require_ok(
+    cursor
+    |> result.map_error(fn(_) {
+      view.tags_error("Invalid tags cursor.") |> web.html_response(400)
+    }),
+  )
+
+  case tag.for_session(ctx.db, auth_session_id, option.Some(cursor)) {
+    Ok(tags) -> view.tags_rows(tags) |> web.html_response(200)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      view.tags_error("Could not load tags.") |> web.html_response(500)
     }
   }
 }

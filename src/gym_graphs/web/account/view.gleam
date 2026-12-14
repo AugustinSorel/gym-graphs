@@ -5,6 +5,7 @@ import gleam/list
 import gleam/option
 import gleam/result
 import gleam/string
+import gleam/uri
 import gym_graphs/id
 import gym_graphs/identity/account.{
   type Name, type OneRepMaxAlgorithm, type Profile,
@@ -14,12 +15,12 @@ import gym_graphs/web/account/form as account_form
 import gym_graphs/web/layout
 import gym_graphs/web/ui
 import gym_graphs/weight.{type WeightUnit}
-import gym_graphs/workout/tag.{type Tag}
+import gym_graphs/workout/tag.{type Page, type Tag}
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
 
-pub fn page(profile: Profile, tags: List(Tag)) -> Element(a) {
+pub fn page(profile: Profile, tags: Page) -> Element(a) {
   let name = account.name_to_string(profile.name)
   let email_address = email.to_string(profile.email_address)
 
@@ -353,9 +354,9 @@ fn theme_preference_row() -> Element(a) {
   )
 }
 
-pub fn tags_section(tags: List(Tag)) -> Element(a) {
-  case tags {
-    [] ->
+pub fn tags_section(tags: Page) -> Element(a) {
+  case tags.total_count {
+    0 ->
       html.div(
         [
           attribute.class(
@@ -392,7 +393,7 @@ pub fn tags_section(tags: List(Tag)) -> Element(a) {
           [attribute.class("pt-7 pb-3 flex items-center justify-between")],
           [
             html.span([attribute.class("text-outline text-sm")], [
-              html.text("tags (" <> int.to_string(list.length(tags)) <> ")"),
+              html.text("tags (" <> int.to_string(tags.total_count) <> ")"),
             ]),
             ui.link([attribute.href("/tags/new")], [html.text("+ add")]),
           ],
@@ -401,11 +402,78 @@ pub fn tags_section(tags: List(Tag)) -> Element(a) {
           [
             attribute.id("tags-list"),
             attribute.class("list-none [counter-reset:tags-list]"),
+            attribute.attribute("aria-live", "polite"),
           ],
-          list.map(tags, tag_item),
+          [tags_rows(tags)],
         ),
       ])
   }
+}
+
+pub fn tags_rows(tags: Page) -> Element(a) {
+  element.fragment(
+    list.append(list.map(tags.rows, tag_item), [
+      case tags.next_cursor {
+        option.None -> element.none()
+        option.Some(cursor) ->
+          html.li(
+            [attribute.id("tags-load-more"), attribute.class("list-none")],
+            [
+              html.div(
+                [
+                  attribute.class(
+                    "py-3 flex justify-center [.htmx-request_&]:hidden",
+                  ),
+                ],
+                [
+                  ui.button(
+                    ui.ButtonLink,
+                    [
+                      attribute.type_("button"),
+                      attribute.attribute(
+                        "hx-get",
+                        "/account/tags?cursor="
+                          <> int.to_string(id.to_int(cursor.id))
+                          <> "&after_name="
+                          <> uri.percent_encode(cursor.name),
+                      ),
+                      attribute.attribute("hx-target", "#tags-load-more"),
+                      attribute.attribute("hx-swap", "outerHTML"),
+                      attribute.attribute("hx-include", "none"),
+                      attribute.attribute("hx-disable", "this"),
+                      attribute.attribute("hx-indicator", "#tags-load-more"),
+                      attribute.class("text-outline font-normal no-underline"),
+                    ],
+                    [html.text("load more")],
+                  ),
+                ],
+              ),
+              ..list.repeat(
+                html.div(
+                  [
+                    attribute.aria_hidden(True),
+                    attribute.class(
+                      "hidden [.htmx-request_&]:block animate-pulse h-12 border-b-2 border-dotted border-outline/50",
+                    ),
+                  ],
+                  [],
+                ),
+                times: 3,
+              )
+            ],
+          )
+      },
+    ]),
+  )
+}
+
+pub fn tags_error(message: String) -> Element(a) {
+  html.li([attribute.class("list-none py-3 text-sm text-center space-y-2")], [
+    html.p([attribute.role("alert"), attribute.class("text-error")], [
+      html.text(message),
+    ]),
+    ui.link([attribute.href("/account")], [html.text("Reload account")]),
+  ])
 }
 
 fn tag_item(tag: Tag) -> Element(a) {

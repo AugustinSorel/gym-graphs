@@ -88,6 +88,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       account.view_page(req, auth_session.id, ctx)
     }
+    Get, ["account", "tags"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      account.tags_page(req, auth_session.id, ctx)
+    }
     Patch, ["account", "weight-unit"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       account.update_weight_unit(req, auth_session.id, ctx)
