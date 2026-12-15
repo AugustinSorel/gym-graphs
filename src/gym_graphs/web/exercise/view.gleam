@@ -388,9 +388,9 @@ fn latest_one_rep_max_cell(
             latest_set.repetitions,
             algorithm,
           )
-        case latest <=. 0.0 {
-          True -> html.text("-")
-          False ->
+        case latest {
+          Error(_) -> html.text("-")
+          Ok(latest) ->
             element.fragment([
               ui.display_weight(weight.from_grams(float.round(latest)), unit),
               case exercise.previous_set {
@@ -402,12 +402,21 @@ fn latest_one_rep_max_cell(
                       previous_set.repetitions,
                       algorithm,
                     )
-                  let #(label, symbol) = case float.compare(latest, previous) {
-                    order.Gt -> #("up", " \u{2191}")
-                    order.Lt -> #("down", " \u{2193}")
-                    order.Eq -> #("unchanged", " -")
+                  case previous {
+                    Error(_) -> element.none()
+                    Ok(previous) -> {
+                      let #(label, symbol) = case
+                        float.compare(latest, previous)
+                      {
+                        order.Gt -> #("up", " \u{2191}")
+                        order.Lt -> #("down", " \u{2193}")
+                        order.Eq -> #("unchanged", " -")
+                      }
+                      html.span([attribute.aria_label(label)], [
+                        html.text(symbol),
+                      ])
+                    }
                   }
-                  html.span([attribute.aria_label(label)], [html.text(symbol)])
                 }
               },
             ])
@@ -435,7 +444,11 @@ pub fn rows_error(message: String) -> Element(a) {
   ])
 }
 
-pub fn detail_page(details: exercise.Details) -> Element(a) {
+pub fn detail_page(
+  details: exercise.Details,
+  facts: exercise.Facts,
+  unit: WeightUnit,
+) -> Element(a) {
   page_layout([
     html.header(
       [attribute.class("grid grid-cols-[1fr_auto] gap-y-10 lg:gap-y-5")],
@@ -462,9 +475,97 @@ pub fn detail_page(details: exercise.Details) -> Element(a) {
         ),
       ],
     ),
+    exercise_facts(facts, unit),
     ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
       html.text("back to exercises"),
     ]),
+  ])
+}
+
+pub fn exercise_facts(facts: exercise.Facts, unit: WeightUnit) -> Element(a) {
+  html.section([attribute.attribute("aria-labelledby", "exercise-facts")], [
+    html.h2(
+      [
+        attribute.id("exercise-facts"),
+        attribute.class(
+          "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+        ),
+      ],
+      [html.text("facts")],
+    ),
+    html.dl(
+      [
+        attribute.class(
+          "py-7 border-b-2 border-dotted border-outline/50 grid grid-cols-2 lg:grid-cols-4 gap-2",
+        ),
+      ],
+      [
+        fact(
+          element.fragment([
+            html.text("best 1"),
+            html.abbr(
+              [
+                attribute.title("repetition maximum"),
+                attribute.class("no-underline"),
+              ],
+              [html.text("rm")],
+            ),
+          ]),
+          case facts.best_one_rep_max {
+            option.Some(estimate) -> ui.display_weight(estimate, unit)
+            option.None -> html.text("-")
+          },
+        ),
+        fact(html.text("best set"), case facts.best_set {
+          option.Some(best) ->
+            case weight.in_grams(best.weight) > 0 {
+              True ->
+                element.fragment([
+                  ui.display_weight(best.weight, unit),
+                  html.span(
+                    [attribute.class("text-sm font-normal text-outline")],
+                    [
+                      html.text(" * " <> int.to_string(best.repetitions)),
+                    ],
+                  ),
+                ])
+              False -> html.text("-")
+            }
+          option.None -> html.text("-")
+        }),
+        fact(
+          html.abbr(
+            [
+              attribute.title("average repetitions per set"),
+              attribute.class("no-underline"),
+            ],
+            [html.text("avg reps / set")],
+          ),
+          case facts.total_sessions {
+            0 -> html.text("-")
+            _ ->
+              html.text(
+                facts.average_repetitions *. 10.0
+                |> float.round()
+                |> int.to_float()
+                |> fn(value) { value /. 10.0 }
+                |> float.to_string(),
+              )
+          },
+        ),
+        fact(html.text("sessions"), case facts.total_sessions {
+          0 -> html.text("-")
+          count -> html.text(format.integer(count))
+        }),
+      ],
+    ),
+  ])
+}
+
+fn fact(label: Element(a), value: Element(a)) -> Element(a) {
+  html.div([attribute.class("grid gap-1")], [
+    html.dt([attribute.class("text-outline text-xs")], [label]),
+    html.dd([attribute.class("text-xl font-semibold tabular-nums")], [value]),
   ])
 }
 

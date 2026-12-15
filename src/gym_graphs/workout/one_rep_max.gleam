@@ -7,55 +7,71 @@ import gym_graphs/identity/account.{
   Kemmler, Landers, Lombardi, Mayhew, Naclerio, Oconner, Wathen,
 }
 
+pub type CalculationError {
+  InvalidWeight
+  InvalidRepetitions
+  FormulaUndefined
+}
+
 pub fn calculate(
   weight_in_grams: Int,
   repetitions: Int,
   algorithm: OneRepMaxAlgorithm,
-) -> Float {
-  use <- bool.guard(when: weight_in_grams <= 0 || repetitions <= 0, return: 0.0)
+) -> Result(Float, CalculationError) {
+  use <- bool.guard(when: weight_in_grams <= 0, return: Error(InvalidWeight))
+  use <- bool.guard(when: repetitions <= 0, return: Error(InvalidRepetitions))
 
   let weight = int.to_float(weight_in_grams)
   let reps = int.to_float(repetitions)
 
-  case algorithm {
-    Adams -> safe_divide(weight, by: 1.0 -. 0.02 *. reps)
-    Baechle -> weight *. { 1.0 +. 0.033 *. reps }
-    Berger -> {
-      let denominator =
-        float.power(1.0261, of: 0.0262 *. reps) |> result.unwrap(0.0)
-      weight /. denominator
-    }
-    Brown -> weight *. { 0.9849 +. 0.0328 *. reps }
-    Brzycki -> safe_divide(weight *. 36.0, by: 37.0 -. reps)
-    Epley -> weight *. { 1.0 +. reps /. 30.0 }
+  use estimate <- result.try(case algorithm {
+    Adams -> Ok(weight /. { 1.0 -. 0.02 *. reps })
+    Baechle -> Ok(weight *. { 1.0 +. 0.033 *. reps })
+    Berger ->
+      float.power(1.0261, of: -0.0262 *. reps)
+      |> result.map_error(fn(_) { FormulaUndefined })
+      |> result.map(fn(factor) { weight *. factor })
+    Brown -> Ok(weight *. { 0.9849 +. 0.0328 *. reps })
+    Brzycki -> Ok({ weight *. 36.0 } /. { 37.0 -. reps })
+    Epley -> Ok(weight *. { 1.0 +. reps /. 30.0 })
     Kemmler ->
-      weight
-      *. {
-        0.988
-        +. 0.0104
-        *. reps
-        +. 0.0019
-        *. reps
-        *. reps
-        -. 0.0000584
-        *. reps
-        *. reps
-        *. reps
-      }
-    Landers -> safe_divide(weight, by: 1.013 -. 0.0267123 *. reps)
-    Lombardi -> weight *. { float.power(reps, of: 0.1) |> result.unwrap(0.0) }
+      Ok(
+        weight
+        *. {
+          0.988
+          +. 0.0104
+          *. reps
+          +. 0.0019
+          *. reps
+          *. reps
+          -. 0.0000584
+          *. reps
+          *. reps
+          *. reps
+        },
+      )
+    Landers -> Ok(weight /. { 1.013 -. 0.0267123 *. reps })
+    Lombardi ->
+      float.power(reps, of: 0.1)
+      |> result.map_error(fn(_) { FormulaUndefined })
+      |> result.map(fn(factor) { weight *. factor })
     Mayhew ->
-      100.0 *. weight /. { 52.2 +. 41.9 *. float.exponential(-0.055 *. reps) }
-    Naclerio -> weight /. { 0.951 *. float.exponential(-0.021 *. reps) }
-    Oconner -> weight *. { 1.0 +. 0.025 *. reps }
-    Wathen ->
-      100.0 *. weight /. { 48.8 +. 53.8 *. float.exponential(-0.075 *. reps) }
-  }
-}
+      Ok(
+        { 100.0 *. weight }
+        /. { 52.2 +. 41.9 *. float.exponential(-0.055 *. reps) },
+      )
 
-fn safe_divide(value: Float, by denominator: Float) -> Float {
-  case denominator <=. 0.0 {
-    True -> 0.0
-    False -> value /. denominator
+    Naclerio -> Ok(weight /. { 0.951 *. float.exponential(-0.021 *. reps) })
+    Oconner -> Ok(weight *. { 1.0 +. 0.025 *. reps })
+    Wathen ->
+      Ok(
+        { 100.0 *. weight }
+        /. { 48.8 +. 53.8 *. float.exponential(-0.075 *. reps) },
+      )
+  })
+
+  case estimate >. 0.0 {
+    True -> Ok(estimate)
+    False -> Error(FormulaUndefined)
   }
 }

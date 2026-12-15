@@ -1,11 +1,15 @@
+import gleam/float
+import gleam/int
 import gleam/list
 import gleam/option
 import gleam/result
 import gleam/time/timestamp.{type Timestamp}
 import gym_graphs/db
 import gym_graphs/id.{type Id}
+import gym_graphs/identity/account.{type OneRepMaxAlgorithm}
 import gym_graphs/identity/session.{type AuthSession}
 import gym_graphs/weight.{type Weight}
+import gym_graphs/workout/one_rep_max
 import gym_graphs/workout/sql
 import gym_graphs/workout/tag.{type Tag}
 import pog
@@ -47,6 +51,75 @@ pub type Cursor {
 
 pub type SetPerformance {
   SetPerformance(weight: Weight, repetitions: Int)
+}
+
+pub type Facts {
+  Facts(
+    total_sessions: Int,
+    average_repetitions: Float,
+    best_one_rep_max: option.Option(Weight),
+    best_set: option.Option(SetPerformance),
+  )
+}
+
+pub fn facts_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+  algorithm: OneRepMaxAlgorithm,
+) -> Result(Facts, pog.QueryError) {
+  use returned <- result.try({
+    sql.select_exercise_facts_by_auth_session(
+      db,
+      id.to_int(session_id),
+      id.to_int(exercise_id),
+    )
+  })
+
+  let empty = Facts(0, 0.0, option.None, option.None)
+
+  Ok(
+    list.fold(returned.rows, empty, fn(facts, row) {
+      let best_one_rep_max =
+        one_rep_max.calculate(row.weight_in_g, row.repetitions, algorithm)
+        |> result.map(float.round)
+        |> result.map(fn(estimate) {
+          case estimate <= 0 {
+            True -> facts.best_one_rep_max
+            False -> {
+              let current =
+                facts.best_one_rep_max
+                |> option.map(weight.in_grams)
+                |> option.unwrap(estimate)
+
+              int.max(current, estimate)
+              |> weight.from_grams()
+              |> option.Some()
+            }
+          }
+        })
+        |> result.unwrap(facts.best_one_rep_max)
+
+      let candidate =
+        SetPerformance(weight.from_grams(row.weight_in_g), row.repetitions)
+
+      let best_set = case facts.best_set {
+        option.None -> option.Some(candidate)
+        option.Some(best) ->
+          case row.weight_in_g >= weight.in_grams(best.weight) {
+            True -> option.Some(candidate)
+            False -> option.Some(best)
+          }
+      }
+
+      Facts(
+        row.total_sessions,
+        row.average_repetitions,
+        best_one_rep_max,
+        best_set,
+      )
+    }),
+  )
 }
 
 pub type Summary {

@@ -349,6 +349,67 @@ where s.id = $1 and e.id = $2;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_exercise_facts_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_exercise_facts_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectExerciseFactsByAuthSessionRow {
+  SelectExerciseFactsByAuthSessionRow(
+    repetitions: Int,
+    weight_in_g: Int,
+    total_sessions: Int,
+    average_repetitions: Float,
+  )
+}
+
+/// Runs the `select_exercise_facts_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_exercise_facts_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_exercise_facts_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+) -> Result(pog.Returned(SelectExerciseFactsByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use repetitions <- decode.field(0, decode.int)
+    use weight_in_g <- decode.field(1, decode.int)
+    use total_sessions <- decode.field(2, decode.int)
+    use average_repetitions <- decode.field(3, decode.float)
+    decode.success(SelectExerciseFactsByAuthSessionRow(
+      repetitions:,
+      weight_in_g:,
+      total_sessions:,
+      average_repetitions:,
+    ))
+  }
+
+  "with exercise_sets as (
+  select st.weight_in_g, st.repetitions, st.done_at
+  from sets st
+  join exercises e on e.id = st.exercise_id
+  join auth_sessions s on s.user_id = e.user_id
+  where s.id = $1 and e.id = $2
+)
+-- For fixed repetitions, every supported 1RM formula increases with weight.
+select repetitions, max(weight_in_g)::int as weight_in_g,
+  (select count(distinct done_at::date)::int from exercise_sets) as total_sessions,
+  (select avg(repetitions)::float8 from exercise_sets) as average_repetitions
+from exercise_sets
+group by repetitions
+order by repetitions;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_exercises_after_cursor_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/select_exercises_after_cursor_by_auth_session.sql`.
 ///

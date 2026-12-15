@@ -136,22 +136,52 @@ pub fn view_detail_page(
 ) {
   use exercise_id <- web.require_ok(
     int.parse(raw_id)
-    |> result.try(fn(value) {
-      case value > 0 && value <= 2_147_483_647 {
-        True -> Ok(id.from_int(value))
-        False -> Error(Nil)
-      }
-    })
+    |> result.map(id.from_int)
     |> result.map_error(fn(_) { wisp.not_found() }),
   )
-  case exercise.get_for_session(ctx.db, auth_session_id, exercise_id) {
-    Ok(details) -> view.detail_page(details) |> web.document_response(200)
-    Error(exercise.ExerciseNotFound) -> wisp.not_found()
-    Error(exercise.GetExerciseDbError(error)) -> {
+
+  use exercise <- web.require_ok(
+    exercise.get_for_session(ctx.db, auth_session_id, exercise_id)
+    |> result.map_error(fn(error) {
+      case error {
+        exercise.ExerciseNotFound -> wisp.not_found()
+        exercise.GetExerciseDbError(error) -> {
+          wisp.log_error(req.path <> " " <> string.inspect(error))
+          wisp.internal_server_error()
+        }
+      }
+    }),
+  )
+
+  use profile <- web.require_ok(
+    account.profile_for_session(ctx.db, auth_session_id)
+    |> result.map_error(fn(error) {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       wisp.internal_server_error()
-    }
-  }
+    })
+    |> result.try({
+      option.to_result(
+        _,
+        web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth),
+      )
+    }),
+  )
+
+  use facts <- web.require_ok(
+    exercise.facts_for_session(
+      ctx.db,
+      auth_session_id,
+      exercise_id,
+      profile.one_rep_max_algorithm,
+    )
+    |> result.map_error(fn(error) {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }),
+  )
+
+  view.detail_page(exercise, facts, profile.weight_unit)
+  |> web.document_response(200)
 }
 
 pub fn view_create_page(
