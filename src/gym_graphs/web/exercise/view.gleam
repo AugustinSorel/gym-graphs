@@ -482,6 +482,19 @@ pub fn detail_page(
   ])
 }
 
+pub fn detail_error_page(exercise_id: id.Id(exercise.Exercise)) -> Element(a) {
+  page_layout([
+    html.header([attribute.class("space-y-3"), attribute.role("alert")], [
+      html.h1([attribute.class("text-3xl font-semibold")], [
+        html.text("Could not load this exercise"),
+      ]),
+      html.p([attribute.class("text-outline")], [
+        html.text("Please try again."),
+      ]),
+    ]),
+  ])
+}
+
 pub fn exercise_facts(facts: exercise.Facts, unit: WeightUnit) -> Element(a) {
   html.section([attribute.attribute("aria-labelledby", "exercise-facts")], [
     html.h2(

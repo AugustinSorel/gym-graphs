@@ -147,7 +147,7 @@ pub fn view_detail_page(
         exercise.ExerciseNotFound -> wisp.not_found()
         exercise.GetExerciseDbError(error) -> {
           wisp.log_error(req.path <> " " <> string.inspect(error))
-          wisp.internal_server_error()
+          view.detail_error_page() |> web.document_response(500)
         }
       }
     }),
@@ -157,7 +157,7 @@ pub fn view_detail_page(
     account.profile_for_session(ctx.db, auth_session_id)
     |> result.map_error(fn(error) {
       wisp.log_error(req.path <> " " <> string.inspect(error))
-      wisp.internal_server_error()
+      view.detail_error_page() |> web.document_response(500)
     })
     |> result.try({
       option.to_result(
@@ -176,7 +176,7 @@ pub fn view_detail_page(
     )
     |> result.map_error(fn(error) {
       wisp.log_error(req.path <> " " <> string.inspect(error))
-      wisp.internal_server_error()
+      view.detail_error_page() |> web.document_response(500)
     }),
   )
 
