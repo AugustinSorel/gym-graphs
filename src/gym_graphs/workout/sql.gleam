@@ -146,6 +146,53 @@ from owner o, validation v;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `create_sets_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/create_sets_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type CreateSetsByAuthSessionRow {
+  CreateSetsByAuthSessionRow(id: Int)
+}
+
+/// Runs the `create_sets_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/create_sets_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn create_sets_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+  arg_3: List(Int),
+  arg_4: List(Int),
+) -> Result(pog.Returned(CreateSetsByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(CreateSetsByAuthSessionRow(id:))
+  }
+
+  "insert into sets (exercise_id, repetitions, weight_in_g)
+select e.id, input.repetitions, input.weight_in_g
+from exercises e
+join auth_sessions s on s.user_id = e.user_id
+cross join unnest($3::integer[], $4::integer[]) with ordinality
+  as input(repetitions, weight_in_g, position)
+where s.id = $1 and e.id = $2
+order by input.position
+returning id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.parameter(pog.array(fn(value) { pog.int(value) }, arg_3))
+  |> pog.parameter(pog.array(fn(value) { pog.int(value) }, arg_4))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `create_tag_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/create_tag_by_auth_session.sql`.
 ///

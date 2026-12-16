@@ -471,12 +471,14 @@ pub fn detail_page(
         html.span([attribute.class("uppercase text-outline text-sm")], [
           html.text("sets (" <> int.to_string(details.set_count) <> ")"),
         ]),
-        ui.button(
-          ui.ButtonLink,
+        ui.link(
           [
-            attribute.type_("button"),
-            attribute.disabled(True),
-            attribute.aria_label("Add set (not available yet)"),
+            attribute.href(
+              "/exercises/"
+              <> int.to_string(id.to_int(details.exercise.id))
+              <> "/sets/new",
+            ),
+            attribute.aria_label("Add sets"),
           ],
           [html.text("+ add")],
         ),

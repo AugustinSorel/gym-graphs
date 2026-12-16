@@ -1,3 +1,4 @@
+import gleam/float
 import gleam/int
 
 pub opaque type Weight {
@@ -11,6 +12,17 @@ pub type WeightUnit {
 
 pub fn from_grams(grams: Int) -> Weight {
   Weight(grams)
+}
+
+pub fn from_unit(value: Float, unit: WeightUnit) -> Result(Weight, Nil) {
+  let grams_per_unit = case unit {
+    Kg -> 1000.0
+    Lbs -> 453.59237
+  }
+  case value >=. 0.0 && value <=. 2_147_483_647.0 /. grams_per_unit {
+    True -> Ok(Weight(float.round(value *. grams_per_unit)))
+    False -> Error(Nil)
+  }
 }
 
 pub fn in_grams(value: Weight) -> Int {

@@ -10,6 +10,7 @@ import gym_graphs/web/password_update
 import gym_graphs/web/sign_up
 import gym_graphs/web/stats
 import gym_graphs/web/tag
+import gym_graphs/web/workout_set
 import wisp.{type Request}
 
 pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
@@ -99,6 +100,18 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
     Get, ["exercises", exercise_id, "sets"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       exercise.sets_page(req, auth_session.id, exercise_id, ctx)
+    }
+    Get, ["exercises", exercise_id, "sets", "new"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      workout_set.view_new_page(req, auth_session.id, exercise_id, ctx)
+    }
+    Get, ["exercises", exercise_id, "sets", "row"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      workout_set.view_new_row(req, auth_session.id, exercise_id, ctx)
+    }
+    Post, ["exercises", exercise_id, "sets"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      workout_set.create(req, auth_session.id, exercise_id, ctx)
     }
     Get, ["exercises", exercise_id, "name"] -> {
       use auth_session <- middleware.require_auth(req, ctx)

@@ -13,6 +13,37 @@ pub type Set {
   Set(id: Id(Set), repetitions: Int, weight: Weight, done_at: Timestamp)
 }
 
+pub type Input {
+  Input(repetitions: Int, weight: Weight)
+}
+
+pub type CreateError {
+  CreateExerciseNotFound
+  CreateDbError(pog.QueryError)
+}
+
+pub fn create(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+  inputs: List(Input),
+) -> Result(Nil, CreateError) {
+  use returned <- result.try(
+    sql.create_sets_by_auth_session(
+      db,
+      id.to_int(session_id),
+      id.to_int(exercise_id),
+      list.map(inputs, fn(input) { input.repetitions }),
+      list.map(inputs, fn(input) { weight.in_grams(input.weight) }),
+    )
+    |> result.map_error(CreateDbError),
+  )
+  case returned.rows {
+    [] -> Error(CreateExerciseNotFound)
+    _ -> Ok(Nil)
+  }
+}
+
 pub type Cursor {
   Cursor(done_at: Timestamp, id: Id(Set))
 }
