@@ -482,7 +482,7 @@ pub fn detail_page(
   ])
 }
 
-pub fn detail_error_page(exercise_id: id.Id(exercise.Exercise)) -> Element(a) {
+pub fn detail_error_page() -> Element(a) {
   page_layout([
     html.header([attribute.class("space-y-3"), attribute.role("alert")], [
       html.h1([attribute.class("text-3xl font-semibold")], [
