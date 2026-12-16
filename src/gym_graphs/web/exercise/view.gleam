@@ -21,6 +21,7 @@ import gym_graphs/weight.{type WeightUnit}
 import gym_graphs/workout/exercise.{type Page}
 import gym_graphs/workout/one_rep_max
 import gym_graphs/workout/tag.{type Tag}
+import gym_graphs/workout/workout_set
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
@@ -452,6 +453,8 @@ pub fn detail_page(
   tags: List(Tag),
   selected_tag_ids: List(id.Id(Tag)),
   unit: WeightUnit,
+  sets: workout_set.Page,
+  algorithm: OneRepMaxAlgorithm,
 ) -> Element(a) {
   page_layout([
     html.header(
@@ -481,9 +484,257 @@ pub fn detail_page(
     ),
     exercise_facts(facts, unit),
     exercise_graph(graph, unit),
+    exercise_sets(details.exercise.id, sets, details.set_count, unit, algorithm),
     exercise_tags(details.exercise.id, tags, selected_tag_ids),
     exercise_manage(details.exercise),
   ])
+}
+
+pub fn exercise_sets(
+  exercise_id: id.Id(exercise.Exercise),
+  sets: workout_set.Page,
+  total_count: Int,
+  unit: WeightUnit,
+  algorithm: OneRepMaxAlgorithm,
+) -> Element(a) {
+  html.section(
+    [attribute.attribute("aria-labelledby", "exercise-sets-heading")],
+    [
+      html.h2(
+        [
+          attribute.id("exercise-sets-heading"),
+          attribute.class(
+            "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+          ),
+        ],
+        [html.text("sets")],
+      ),
+      case sets.rows {
+        [] ->
+          html.p(
+            [
+              attribute.class(
+                "py-12 border-b-2 border-dotted border-outline/50 text-center text-outline",
+              ),
+            ],
+            [html.text("no sets yet")],
+          )
+        _ ->
+          html.ol(
+            [
+              attribute.id("sets-list"),
+              attribute.class("list-none"),
+              attribute.attribute(
+                "style",
+                "counter-reset: set-list " <> int.to_string(total_count + 1),
+              ),
+            ],
+            [exercise_set_rows(exercise_id, sets, unit, algorithm)],
+          )
+      },
+    ],
+  )
+}
+
+pub fn exercise_set_rows(
+  exercise_id: id.Id(exercise.Exercise),
+  sets: workout_set.Page,
+  unit: WeightUnit,
+  algorithm: OneRepMaxAlgorithm,
+) -> Element(a) {
+  element.fragment([
+    element.fragment(
+      list.map(sets.rows, fn(set) {
+        let estimate =
+          one_rep_max.calculate(
+            weight.in_grams(set.weight),
+            set.repetitions,
+            algorithm,
+          )
+        html.li(
+          [
+            attribute.id("set-" <> int.to_string(id.to_int(set.id))),
+            attribute.class(
+              "border-b-2 border-dotted border-outline/50 py-3 [counter-increment:set-list_-1] grid grid-cols-[auto_1fr] items-center gap-x-3 before:content-[counter(set-list)_'.'] before:text-outline before:text-sm",
+            ),
+          ],
+          [
+            html.dl(
+              [
+                attribute.class(
+                  "grid grid-cols-3 gap-x-2 sm:gap-x-6 gap-y-1 text-sm min-w-0",
+                ),
+              ],
+              [
+                set_metric(
+                  html.abbr(
+                    [
+                      attribute.title("one repetition maximum"),
+                      attribute.class("no-underline"),
+                    ],
+                    [html.text("1rm")],
+                  ),
+                  case estimate {
+                    Ok(value) ->
+                      ui.display_weight(
+                        weight.from_grams(float.round(value)),
+                        unit,
+                      )
+                    Error(_) -> html.text("-")
+                  },
+                ),
+                set_metric(
+                  html.text("weight"),
+                  ui.display_weight(set.weight, unit),
+                ),
+                set_metric(
+                  html.abbr(
+                    [
+                      attribute.title("repetitions"),
+                      attribute.class("no-underline"),
+                    ],
+                    [html.text("reps")],
+                  ),
+                  html.text(int.to_string(set.repetitions)),
+                ),
+              ],
+            ),
+          ],
+        )
+      }),
+    ),
+    case sets.next_cursor {
+      option.None -> element.none()
+      option.Some(cursor) -> sets_load_more(exercise_id, cursor, option.None)
+    },
+  ])
+}
+
+fn set_metric(label: Element(a), value: Element(a)) -> Element(a) {
+  html.div([attribute.class("min-w-0 break-words")], [
+    html.dt([attribute.class("text-outline text-xs")], [label]),
+    html.dd([], [value]),
+  ])
+}
+
+fn sets_load_more(
+  exercise_id: id.Id(exercise.Exercise),
+  cursor: workout_set.Cursor,
+  error: option.Option(String),
+) -> Element(a) {
+  html.li(
+    [
+      attribute.id("sets-load-more"),
+      attribute.class("list-none"),
+      attribute.attribute(
+        "hx-get",
+        "/exercises/"
+          <> int.to_string(id.to_int(exercise_id))
+          <> "/sets?cursor="
+          <> uri.percent_encode(timestamp.to_rfc3339(
+          cursor.done_at,
+          duration.seconds(0),
+        ))
+          <> "&cursor_id="
+          <> int.to_string(id.to_int(cursor.id)),
+      ),
+      attribute.attribute("hx-trigger", "click target:button"),
+      attribute.attribute("hx-target", "this"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.attribute("hx-include", "none"),
+      attribute.attribute("hx-disable", "find button"),
+      attribute.attribute("hx-sync", "this:drop"),
+      attribute.attribute(
+        "hx-on::before:request",
+        "this.querySelector('[role=alert]').hidden = true",
+      ),
+      attribute.attribute(
+        "hx-on::error",
+        "this.querySelector('[role=alert]').hidden = false",
+      ),
+    ],
+    [
+      html.p(
+        [
+          attribute.role("alert"),
+          attribute.hidden(error == option.None),
+          attribute.class("text-error text-sm pt-3 text-center"),
+        ],
+        [
+          html.text(option.unwrap(
+            error,
+            "Could not load sets. Please try again.",
+          )),
+        ],
+      ),
+      html.div(
+        [attribute.class("py-3 flex justify-center [.htmx-request_&]:hidden")],
+        [
+          ui.button(
+            ui.ButtonLink,
+            [
+              attribute.type_("button"),
+              attribute.class("text-outline font-normal no-underline"),
+            ],
+            [
+              html.text(case error {
+                option.None -> "load more"
+                option.Some(_) -> "try again"
+              }),
+            ],
+          ),
+        ],
+      ),
+      html.div(
+        [
+          attribute.role("status"),
+          attribute.class("hidden [.htmx-request_&]:block"),
+        ],
+        [
+          html.span([attribute.class("sr-only")], [
+            html.text("Loading more sets"),
+          ]),
+          ..list.repeat(
+            html.div(
+              [
+                attribute.aria_hidden(True),
+                attribute.class(
+                  "animate-pulse motion-reduce:animate-none h-16 border-b-2 border-dotted border-outline/50",
+                ),
+              ],
+              [],
+            ),
+            times: 3,
+          )
+        ],
+      ),
+    ],
+  )
+}
+
+pub fn exercise_set_rows_error(
+  exercise_id: id.Id(exercise.Exercise),
+  cursor: option.Option(workout_set.Cursor),
+  message: String,
+) -> Element(a) {
+  case cursor {
+    option.Some(cursor) ->
+      sets_load_more(exercise_id, cursor, option.Some(message))
+    option.None ->
+      html.li([attribute.class("py-4 text-center space-y-2 list-none")], [
+        html.p([attribute.role("alert"), attribute.class("text-error")], [
+          html.text(message),
+        ]),
+        ui.link(
+          [
+            attribute.href(
+              "/exercises/" <> int.to_string(id.to_int(exercise_id)),
+            ),
+          ],
+          [html.text("Reload exercise")],
+        ),
+      ])
+  }
 }
 
 pub fn detail_error_page() -> Element(a) {

@@ -5,6 +5,7 @@ import gleam/list
 import gleam/option
 import gleam/result
 import gleam/string
+import gleam/time/timestamp
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/account
@@ -15,6 +16,7 @@ import gym_graphs/web/exercise/view
 import gym_graphs/web/web
 import gym_graphs/workout/exercise
 import gym_graphs/workout/tag
+import gym_graphs/workout/workout_set
 import wisp.{type Request}
 
 pub fn view_page(req: Request, auth_session_id: Id(AuthSession), ctx: Ctx) {
@@ -136,7 +138,12 @@ pub fn view_detail_page(
 ) {
   use exercise_id <- web.require_ok(
     int.parse(raw_id)
-    |> result.map(id.from_int)
+    |> result.try(fn(value) {
+      case value > 0 && value < 2_147_483_648 {
+        True -> Ok(id.from_int(value))
+        False -> Error(Nil)
+      }
+    })
     |> result.map_error(fn(_) { wisp.not_found() }),
   )
 
@@ -188,15 +195,22 @@ pub fn view_detail_page(
 
     use tags <- result.try(tag.all_for_session(ctx.db, auth_session_id))
 
+    use sets <- result.try(workout_set.for_session(
+      ctx.db,
+      auth_session_id,
+      exercise_id,
+      option.None,
+    ))
+
     use selected_tag_ids <- result.try({
       exercise.tags_for_session(ctx.db, auth_session_id, exercise_id)
     })
 
-    Ok(#(facts, graph, tags, selected_tag_ids))
+    Ok(#(facts, graph, tags, selected_tag_ids, sets))
   }
 
   case res {
-    Ok(#(facts, graph, tags, selected_tag_ids)) -> {
+    Ok(#(facts, graph, tags, selected_tag_ids, sets)) -> {
       view.detail_page(
         exercise,
         facts,
@@ -204,12 +218,111 @@ pub fn view_detail_page(
         tags,
         selected_tag_ids,
         profile.weight_unit,
+        sets,
+        profile.one_rep_max_algorithm,
       )
       |> web.document_response(200)
     }
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       view.detail_error_page() |> web.document_response(500)
+    }
+  }
+}
+
+pub fn sets_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  raw_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(
+    int.parse(raw_id)
+    |> result.map(id.from_int)
+    |> result.map_error(fn(_) { wisp.not_found() }),
+  )
+
+  use cursor <- web.require_ok(
+    {
+      use raw_time <- result.try(list.key_find(wisp.get_query(req), "cursor"))
+      use raw_id <- result.try(list.key_find(wisp.get_query(req), "cursor_id"))
+      use done_at <- result.try(
+        timestamp.parse_rfc3339(raw_time) |> result.map_error(fn(_) { Nil }),
+      )
+      use set_id <- result.try(int.parse(raw_id))
+
+      Ok(workout_set.Cursor(done_at, id.from_int(set_id)))
+    }
+    |> result.map_error(fn(_) {
+      view.exercise_set_rows_error(
+        exercise_id,
+        option.None,
+        "Invalid sets cursor. Reload this exercise.",
+      )
+      |> web.html_response(400)
+    }),
+  )
+
+  use _exercise <- web.require_ok(
+    exercise.get_for_session(ctx.db, auth_session_id, exercise_id)
+    |> result.map_error(fn(error) {
+      case error {
+        exercise.ExerciseNotFound ->
+          view.exercise_set_rows_error(
+            exercise_id,
+            option.None,
+            "Exercise not found.",
+          )
+          |> web.html_response(404)
+        exercise.GetExerciseDbError(error) -> {
+          wisp.log_error(req.path <> " " <> string.inspect(error))
+          view.exercise_set_rows_error(
+            exercise_id,
+            option.Some(cursor),
+            "Could not load sets. Please try again.",
+          )
+          |> web.html_response(500)
+        }
+      }
+    }),
+  )
+
+  let res = {
+    use sets <- result.try({
+      workout_set.for_session(
+        ctx.db,
+        auth_session_id,
+        exercise_id,
+        option.Some(cursor),
+      )
+    })
+
+    use profile <- result.try({
+      account.profile_for_session(ctx.db, auth_session_id)
+    })
+
+    Ok(#(sets, profile))
+  }
+
+  case res {
+    Ok(#(sets, option.Some(profile))) ->
+      view.exercise_set_rows(
+        exercise_id,
+        sets,
+        profile.weight_unit,
+        profile.one_rep_max_algorithm,
+      )
+      |> web.html_response(200)
+    Ok(#(_, option.None)) ->
+      web.redirect(req, "/sign-in") |> cookies.clear(req, cookies.Auth)
+    Error(error) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      view.exercise_set_rows_error(
+        exercise_id,
+        option.Some(cursor),
+        "Could not load sets. Please try again.",
+      )
+      |> web.html_response(500)
     }
   }
 }

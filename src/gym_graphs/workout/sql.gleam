@@ -743,6 +743,123 @@ limit $2::bigint;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_sets_after_cursor_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_sets_after_cursor_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectSetsAfterCursorByAuthSessionRow {
+  SelectSetsAfterCursorByAuthSessionRow(
+    id: Int,
+    repetitions: Int,
+    weight_in_g: Int,
+    done_at: Timestamp,
+  )
+}
+
+/// Runs the `select_sets_after_cursor_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_sets_after_cursor_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_sets_after_cursor_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+  arg_3: Timestamp,
+  arg_4: Int,
+  arg_5: Int,
+) -> Result(pog.Returned(SelectSetsAfterCursorByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    use repetitions <- decode.field(1, decode.int)
+    use weight_in_g <- decode.field(2, decode.int)
+    use done_at <- decode.field(3, pog.timestamp_decoder())
+    decode.success(SelectSetsAfterCursorByAuthSessionRow(
+      id:,
+      repetitions:,
+      weight_in_g:,
+      done_at:,
+    ))
+  }
+
+  "select st.id, st.repetitions, st.weight_in_g, st.done_at
+from sets st
+join exercises e on e.id = st.exercise_id
+join auth_sessions s on s.user_id = e.user_id
+where s.id = $1 and e.id = $2
+  and (st.done_at, st.id) < ($3::timestamp, $4::integer)
+order by st.done_at desc, st.id desc
+limit $5::bigint;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.parameter(pog.timestamp(arg_3))
+  |> pog.parameter(pog.int(arg_4))
+  |> pog.parameter(pog.int(arg_5))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
+/// A row you get from running the `select_sets_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_sets_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectSetsByAuthSessionRow {
+  SelectSetsByAuthSessionRow(
+    id: Int,
+    repetitions: Int,
+    weight_in_g: Int,
+    done_at: Timestamp,
+  )
+}
+
+/// Runs the `select_sets_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_sets_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_sets_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+  arg_3: Int,
+) -> Result(pog.Returned(SelectSetsByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    use repetitions <- decode.field(1, decode.int)
+    use weight_in_g <- decode.field(2, decode.int)
+    use done_at <- decode.field(3, pog.timestamp_decoder())
+    decode.success(SelectSetsByAuthSessionRow(
+      id:,
+      repetitions:,
+      weight_in_g:,
+      done_at:,
+    ))
+  }
+
+  "select st.id, st.repetitions, st.weight_in_g, st.done_at
+from sets st
+join exercises e on e.id = st.exercise_id
+join auth_sessions s on s.user_id = e.user_id
+where s.id = $1 and e.id = $2
+order by st.done_at desc, st.id desc
+limit $3::bigint;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.parameter(pog.int(arg_3))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_stats_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/select_stats_by_auth_session.sql`.
 ///
