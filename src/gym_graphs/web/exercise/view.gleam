@@ -954,9 +954,11 @@ pub fn exercise_manage(selected_exercise: exercise.Exercise) -> Element(a) {
           ]),
           ui.link(
             [
-              attribute.role("link"),
-              attribute.attribute("aria-disabled", "true"),
-              attribute.title("Delete exercise (not available yet)"),
+              attribute.href(
+                "/exercises/"
+                <> int.to_string(id.to_int(selected_exercise.id))
+                <> "/confirm-delete",
+              ),
               attribute.class(
                 "text-error my-auto ml-auto text-sm lg:ml-0 hover:text-error/80",
               ),
@@ -983,6 +985,61 @@ pub fn edit_name_page(
   exercise_id: id.Id(exercise.Exercise),
 ) -> Element(a) {
   page_layout([edit_name_form(form, exercise_id)])
+}
+
+pub fn confirm_delete_page(
+  selected_exercise: exercise.Exercise,
+  error: option.Option(String),
+) -> Element(a) {
+  page_layout([confirm_delete_form(selected_exercise, error)])
+}
+
+pub fn confirm_delete_form(
+  selected_exercise: exercise.Exercise,
+  error: option.Option(String),
+) -> Element(a) {
+  let path = "/exercises/" <> int.to_string(id.to_int(selected_exercise.id))
+
+  html.form(
+    [
+      attribute.action(path <> "/delete"),
+      attribute.method("post"),
+      attribute.attribute("hx-delete", path),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.class("flex flex-col gap-10"),
+    ],
+    [
+      html.h1([attribute.class("font-semibold text-3xl")], [
+        html.text("remove exercise"),
+      ]),
+      html.p([attribute.class("text-outline")], [
+        html.text("Are you sure you want to remove the exercise "),
+        html.strong([attribute.class("text-on-surface break-all")], [
+          html.text(selected_exercise.name),
+        ]),
+        html.text(
+          "? This will permanently delete this exercise and all its sets. This action cannot be undone.",
+        ),
+      ]),
+      ui.button(ui.ButtonDestroy, [attribute.type_("submit")], [
+        html.text("yes, remove exercise"),
+        ui.spinner(),
+      ]),
+      case error {
+        option.Some(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(html.text("Could not remove your exercise")),
+            ui.alert_description([], html.text(message)),
+          ])
+        option.None -> element.none()
+      },
+      ui.link([attribute.href(path), attribute.class("ml-auto")], [
+        html.text("cancel"),
+      ]),
+    ],
+  )
 }
 
 pub fn edit_name_form(

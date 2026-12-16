@@ -397,6 +397,64 @@ fn parse_exercise_id(raw_id: String) {
   |> result.map_error(fn(_) { wisp.not_found() })
 }
 
+pub fn view_confirm_delete_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  raw_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(parse_exercise_id(raw_id))
+
+  case exercise.get_for_session(ctx.db, auth_session_id, exercise_id) {
+    Ok(details) ->
+      view.confirm_delete_page(details.exercise, option.None)
+      |> web.document_response(200)
+    Error(exercise.ExerciseNotFound) -> wisp.not_found()
+    Error(exercise.GetExerciseDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }
+  }
+}
+
+pub fn delete(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  raw_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(parse_exercise_id(raw_id))
+  use details <- web.require_ok(
+    exercise.get_for_session(ctx.db, auth_session_id, exercise_id)
+    |> result.map_error(fn(error) {
+      case error {
+        exercise.ExerciseNotFound -> wisp.not_found()
+        exercise.GetExerciseDbError(error) -> {
+          wisp.log_error(req.path <> " " <> string.inspect(error))
+          wisp.internal_server_error()
+        }
+      }
+    }),
+  )
+
+  case exercise.delete(ctx.db, auth_session_id, exercise_id) {
+    Ok(Nil) -> web.redirect(req, "/exercises")
+    Error(exercise.DeleteExerciseNotFound) -> wisp.not_found()
+    Error(exercise.DeleteExerciseDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      let message = option.Some("Please try again.")
+      case request.get_header(req, "hx-request") {
+        Ok(_) ->
+          view.confirm_delete_form(details.exercise, message)
+          |> web.html_response(500)
+        Error(_) ->
+          view.confirm_delete_page(details.exercise, message)
+          |> web.document_response(500)
+      }
+    }
+  }
+}
+
 fn edit_name_response(req, form, exercise_id, status) {
   case request.get_header(req, "hx-request") {
     Ok(_) -> view.edit_name_form(form, exercise_id) |> web.html_response(status)

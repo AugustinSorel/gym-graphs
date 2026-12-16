@@ -104,6 +104,14 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       exercise.view_edit_name_page(req, auth_session.id, exercise_id, ctx)
     }
+    Get, ["exercises", exercise_id, "confirm-delete"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      exercise.view_confirm_delete_page(req, auth_session.id, exercise_id, ctx)
+    }
+    Delete, ["exercises", exercise_id] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      exercise.delete(req, auth_session.id, exercise_id, ctx)
+    }
     Patch, ["exercises", exercise_id, "name"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       exercise.rename(req, auth_session.id, exercise_id, ctx)

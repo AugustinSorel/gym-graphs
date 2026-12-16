@@ -55,6 +55,27 @@ pub type RenameExerciseError {
   RenameExerciseDbError(pog.QueryError)
 }
 
+pub type DeleteExerciseError {
+  DeleteExerciseNotFound
+  DeleteExerciseDbError(pog.QueryError)
+}
+
+pub fn delete(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+) -> Result(Nil, DeleteExerciseError) {
+  sql.delete_exercise_by_auth_session(
+    db,
+    id.to_int(session_id),
+    id.to_int(exercise_id),
+  )
+  |> result.map_error(DeleteExerciseDbError)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, DeleteExerciseNotFound))
+  |> result.replace(Nil)
+}
+
 pub fn rename(
   db: pog.Connection,
   session_id: Id(AuthSession),
