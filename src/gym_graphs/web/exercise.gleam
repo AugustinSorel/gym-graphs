@@ -188,17 +188,106 @@ pub fn view_detail_page(
 
     use tags <- result.try(tag.all_for_session(ctx.db, auth_session_id))
 
-    Ok(#(facts, graph, tags))
+    use selected_tag_ids <- result.try({
+      exercise.tags_for_session(ctx.db, auth_session_id, exercise_id)
+    })
+
+    Ok(#(facts, graph, tags, selected_tag_ids))
   }
 
   case res {
-    Ok(#(facts, graph, tags)) -> {
-      view.detail_page(exercise, facts, graph, tags, profile.weight_unit)
+    Ok(#(facts, graph, tags, selected_tag_ids)) -> {
+      view.detail_page(
+        exercise,
+        facts,
+        graph,
+        tags,
+        selected_tag_ids,
+        profile.weight_unit,
+      )
       |> web.document_response(200)
     }
     Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       view.detail_error_page() |> web.document_response(500)
+    }
+  }
+}
+
+pub fn update_tags(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  raw_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(
+    int.parse(raw_id)
+    |> result.try(fn(value) {
+      case value > 0 && value < 2_147_483_648 {
+        True -> Ok(id.from_int(value))
+        False -> Error(Nil)
+      }
+    })
+    |> result.map_error(fn(_) { wisp.not_found() }),
+  )
+
+  use formdata <- wisp.require_form(req)
+
+  use tags <- web.require_ok(
+    tag.all_for_session(ctx.db, auth_session_id)
+    |> result.map_error(fn(error) {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }),
+  )
+
+  use selected <- web.require_ok(
+    exercise.tags_for_session(ctx.db, auth_session_id, exercise_id)
+    |> result.map_error(fn(error) {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }),
+  )
+
+  use tag_ids <- web.require_ok(
+    exercise_form.update_tags()
+    |> form.add_values(formdata.values)
+    |> form.run()
+    |> result.map_error(fn(_) {
+      view.exercise_tags_form(
+        exercise_id,
+        tags,
+        selected,
+        option.Some("Invalid tag selection. Please try again."),
+      )
+      |> web.html_response(422)
+    }),
+  )
+
+  case exercise.update_tags(ctx.db, auth_session_id, exercise_id, tag_ids) {
+    Ok(Nil) ->
+      view.exercise_tags_form(exercise_id, tags, tag_ids, option.None)
+      |> web.html_response(200)
+    Error(exercise.UpdateTagsExerciseNotFound) -> wisp.not_found()
+    Error(exercise.InvalidSelectedTags) ->
+      view.exercise_tags_form(
+        exercise_id,
+        tags,
+        selected,
+        option.Some(
+          "Some selected tags are no longer available. Choose your tags again.",
+        ),
+      )
+      |> web.html_response(422)
+    Error(exercise.UpdateTagsDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      view.exercise_tags_form(
+        exercise_id,
+        tags,
+        selected,
+        option.Some("Could not save tags. Please try again."),
+      )
+      |> web.html_response(500)
     }
   }
 }

@@ -450,6 +450,7 @@ pub fn detail_page(
   facts: exercise.Facts,
   graph: List(exercise.GraphPoint),
   tags: List(Tag),
+  selected_tag_ids: List(id.Id(Tag)),
   unit: WeightUnit,
 ) -> Element(a) {
   page_layout([
@@ -480,7 +481,7 @@ pub fn detail_page(
     ),
     exercise_facts(facts, unit),
     exercise_graph(graph, unit),
-    exercise_tags(tags),
+    exercise_tags(details.exercise.id, tags, selected_tag_ids),
     ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
       html.text("back to exercises"),
     ]),
@@ -655,7 +656,11 @@ pub fn create_page(form: Form(CreateExercise), tags: List(Tag)) -> Element(a) {
   ])
 }
 
-pub fn exercise_tags(tags: List(Tag)) -> Element(a) {
+pub fn exercise_tags(
+  exercise_id: id.Id(exercise.Exercise),
+  tags: List(Tag),
+  selected_tag_ids: List(id.Id(Tag)),
+) -> Element(a) {
   html.section(
     [attribute.attribute("aria-labelledby", "exercise-tags-heading")],
     [
@@ -668,18 +673,53 @@ pub fn exercise_tags(tags: List(Tag)) -> Element(a) {
         ],
         [html.text("tags")],
       ),
-      html.div(
-        [
-          attribute.id("exercise-tags-form"),
-          attribute.role("group"),
-          attribute.attribute("aria-labelledby", "exercise-tags-heading"),
-          attribute.class(
-            "py-7 border-b-2 border-dotted border-outline/50 flex flex-wrap gap-2",
-          ),
-        ],
-        list.map(tags, fn(tag) { tag_option(tag, "tag_ids", False) }),
+      exercise_tags_form(exercise_id, tags, selected_tag_ids, option.None),
+    ],
+  )
+}
+
+pub fn exercise_tags_form(
+  exercise_id: id.Id(exercise.Exercise),
+  tags: List(Tag),
+  selected_tag_ids: List(id.Id(Tag)),
+  error: option.Option(String),
+) -> Element(a) {
+  html.form(
+    [
+      attribute.id("exercise-tags-form"),
+      attribute.attribute("aria-labelledby", "exercise-tags-heading"),
+      attribute.attribute(
+        "hx-patch",
+        "/exercises/" <> int.to_string(id.to_int(exercise_id)) <> "/tags",
+      ),
+      attribute.attribute("hx-trigger", "change"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.attribute("hx-target", "#exercise-tags-form"),
+      attribute.attribute("hx-disable", "findAll input"),
+      attribute.class(
+        "py-7 border-b-2 border-dotted border-outline/50 flex flex-wrap gap-2",
       ),
     ],
+    list.append(
+      list.map(tags, fn(tag) {
+        tag_option(tag, "tag_ids", list.contains(selected_tag_ids, tag.id))
+      }),
+      [
+        case error {
+          option.None -> element.none()
+          option.Some(message) ->
+            html.p(
+              [
+                attribute.role("alert"),
+                attribute.class("w-full text-error text-sm"),
+              ],
+              [
+                html.text(message),
+              ],
+            )
+        },
+      ],
+    ),
   )
 }
 

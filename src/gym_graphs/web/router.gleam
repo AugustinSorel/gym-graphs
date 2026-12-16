@@ -100,6 +100,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       exercise.create(req, auth_session.id, ctx)
     }
+    Patch, ["exercises", exercise_id, "tags"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      exercise.update_tags(req, auth_session.id, exercise_id, ctx)
+    }
 
     Get, ["stats"] -> {
       use auth_session <- middleware.require_auth(req, ctx)

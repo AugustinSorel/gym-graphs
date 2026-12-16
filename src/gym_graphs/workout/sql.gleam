@@ -410,6 +410,48 @@ order by repetitions;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `select_exercise_for_tag_update_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_exercise_for_tag_update_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectExerciseForTagUpdateByAuthSessionRow {
+  SelectExerciseForTagUpdateByAuthSessionRow(id: Int)
+}
+
+/// Runs the `select_exercise_for_tag_update_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_exercise_for_tag_update_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_exercise_for_tag_update_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+) -> Result(
+  pog.Returned(SelectExerciseForTagUpdateByAuthSessionRow),
+  pog.QueryError,
+) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(SelectExerciseForTagUpdateByAuthSessionRow(id:))
+  }
+
+  "select e.id
+from exercises e
+join auth_sessions s on s.user_id = e.user_id
+where s.id = $1 and e.id = $2
+for update of e;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `select_exercise_graph_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/select_exercise_graph_by_auth_session.sql`.
 ///
@@ -453,6 +495,46 @@ join auth_sessions s on s.user_id = e.user_id
 where s.id = $1 and e.id = $2
 group by st.done_at, st.repetitions
 order by st.done_at, st.repetitions;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
+/// A row you get from running the `select_exercise_tags_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_exercise_tags_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type SelectExerciseTagsByAuthSessionRow {
+  SelectExerciseTagsByAuthSessionRow(tag_id: Int)
+}
+
+/// Runs the `select_exercise_tags_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/select_exercise_tags_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn select_exercise_tags_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+) -> Result(pog.Returned(SelectExerciseTagsByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use tag_id <- decode.field(0, decode.int)
+    decode.success(SelectExerciseTagsByAuthSessionRow(tag_id:))
+  }
+
+  "select et.tag_id
+from exercise_tags et
+join exercises e on e.id = et.exercise_id
+join auth_sessions s on s.user_id = e.user_id
+where s.id = $1 and e.id = $2
+order by et.tag_id;
 "
   |> pog.query
   |> pog.parameter(pog.int(s_id))
@@ -842,6 +924,73 @@ limit $2::bigint;
   |> pog.query
   |> pog.parameter(pog.int(s_id))
   |> pog.parameter(pog.int(arg_2))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
+/// A row you get from running the `update_exercise_tags_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/update_exercise_tags_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type UpdateExerciseTagsByAuthSessionRow {
+  UpdateExerciseTagsByAuthSessionRow(tags_valid: Bool)
+}
+
+/// Runs the `update_exercise_tags_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/update_exercise_tags_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn update_exercise_tags_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+  arg_3: List(Int),
+) -> Result(pog.Returned(UpdateExerciseTagsByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use tags_valid <- decode.field(0, decode.bool)
+    decode.success(UpdateExerciseTagsByAuthSessionRow(tags_valid:))
+  }
+
+  "with owned_exercise as (
+    select e.id, e.user_id
+    from exercises e
+    join auth_sessions s on s.user_id = e.user_id
+    where s.id = $1 and e.id = $2
+),
+selected_tags as (
+    select t.id
+    from tags t
+    join owned_exercise e on e.user_id = t.user_id
+    where t.id = any($3::integer[])
+),
+validation as (
+    select not exists (
+        select 1 from unnest($3::integer[]) as requested(id)
+        where not exists (select 1 from selected_tags t where t.id = requested.id)
+    ) as tags_valid
+),
+removed as (
+    delete from exercise_tags et
+    using owned_exercise e, validation v
+    where et.exercise_id = e.id and v.tags_valid
+        and not (et.tag_id = any($3::integer[]))
+),
+inserted as (
+    insert into exercise_tags (exercise_id, tag_id)
+    select e.id, t.id from owned_exercise e, selected_tags t, validation v
+    where v.tags_valid
+    on conflict (exercise_id, tag_id) do nothing
+)
+select v.tags_valid from owned_exercise e, validation v;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.parameter(pog.array(fn(value) { pog.int(value) }, arg_3))
   |> pog.returning(decoder)
   |> pog.execute(db)
 }

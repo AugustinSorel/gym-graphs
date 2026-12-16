@@ -16,6 +16,13 @@ pub fn create() -> Form(CreateExercise) {
   })
 }
 
+pub fn update_tags() -> Form(List(Id(Tag))) {
+  form.new({
+    use tag_ids <- form.field("tag_ids", tag_ids_field())
+    form.success(tag_ids)
+  })
+}
+
 fn name_field() {
   form.parse_string
   |> form.map(string.trim)

@@ -286,6 +286,71 @@ pub type CreateExerciseError {
   CreateExerciseDbError(pog.QueryError)
 }
 
+pub fn tags_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+) -> Result(List(Id(Tag)), pog.QueryError) {
+  sql.select_exercise_tags_by_auth_session(
+    db,
+    id.to_int(session_id),
+    id.to_int(exercise_id),
+  )
+  |> result.map(fn(returned) {
+    list.map(returned.rows, fn(row) { id.from_int(row.tag_id) })
+  })
+}
+
+pub type UpdateTagsError {
+  UpdateTagsExerciseNotFound
+  InvalidSelectedTags
+  UpdateTagsDbError(pog.QueryError)
+}
+
+pub fn update_tags(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+  tag_ids: List(Id(Tag)),
+) -> Result(Nil, UpdateTagsError) {
+  pog.transaction(db, fn(tx) {
+    use Nil <- result.try(
+      sql.select_exercise_for_tag_update_by_auth_session(
+        tx,
+        id.to_int(session_id),
+        id.to_int(exercise_id),
+      )
+      |> result.map_error(UpdateTagsDbError)
+      |> result.map(db.extract_row)
+      |> result.try(option.to_result(_, UpdateTagsExerciseNotFound))
+      |> result.replace(Nil),
+    )
+
+    use row <- result.try(
+      sql.update_exercise_tags_by_auth_session(
+        tx,
+        id.to_int(session_id),
+        id.to_int(exercise_id),
+        list.map(tag_ids, id.to_int),
+      )
+      |> result.map_error(UpdateTagsDbError)
+      |> result.map(db.extract_row)
+      |> result.try(option.to_result(_, UpdateTagsExerciseNotFound)),
+    )
+
+    case row.tags_valid {
+      True -> Ok(Nil)
+      False -> Error(InvalidSelectedTags)
+    }
+  })
+  |> result.map_error(fn(error) {
+    case error {
+      pog.TransactionQueryError(error) -> UpdateTagsDbError(error)
+      pog.TransactionRolledBack(error) -> error
+    }
+  })
+}
+
 pub fn create(
   db: pog.Connection,
   session_id: Id(AuthSession),
