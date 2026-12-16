@@ -186,12 +186,14 @@ pub fn view_detail_page(
       )
     })
 
-    Ok(#(facts, graph))
+    use tags <- result.try(tag.all_for_session(ctx.db, auth_session_id))
+
+    Ok(#(facts, graph, tags))
   }
 
   case res {
-    Ok(#(facts, graph)) -> {
-      view.detail_page(exercise, facts, graph, profile.weight_unit)
+    Ok(#(facts, graph, tags)) -> {
+      view.detail_page(exercise, facts, graph, tags, profile.weight_unit)
       |> web.document_response(200)
     }
     Error(error) -> {

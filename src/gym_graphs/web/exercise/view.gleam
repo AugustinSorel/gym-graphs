@@ -449,6 +449,7 @@ pub fn detail_page(
   details: exercise.Details,
   facts: exercise.Facts,
   graph: List(exercise.GraphPoint),
+  tags: List(Tag),
   unit: WeightUnit,
 ) -> Element(a) {
   page_layout([
@@ -479,6 +480,7 @@ pub fn detail_page(
     ),
     exercise_facts(facts, unit),
     exercise_graph(graph, unit),
+    exercise_tags(tags),
     ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
       html.text("back to exercises"),
     ]),
@@ -651,6 +653,34 @@ pub fn create_page(form: Form(CreateExercise), tags: List(Tag)) -> Element(a) {
     ]),
     create_form(form, tags),
   ])
+}
+
+pub fn exercise_tags(tags: List(Tag)) -> Element(a) {
+  html.section(
+    [attribute.attribute("aria-labelledby", "exercise-tags-heading")],
+    [
+      html.h2(
+        [
+          attribute.id("exercise-tags-heading"),
+          attribute.class(
+            "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+          ),
+        ],
+        [html.text("tags")],
+      ),
+      html.div(
+        [
+          attribute.id("exercise-tags-form"),
+          attribute.role("group"),
+          attribute.attribute("aria-labelledby", "exercise-tags-heading"),
+          attribute.class(
+            "py-7 border-b-2 border-dotted border-outline/50 flex flex-wrap gap-2",
+          ),
+        ],
+        list.map(tags, fn(tag) { tag_option(tag, "tag_ids", False) }),
+      ),
+    ],
+  )
 }
 
 pub fn create_form(form: Form(CreateExercise), tags: List(Tag)) -> Element(a) {
