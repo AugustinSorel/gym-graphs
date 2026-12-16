@@ -3,6 +3,7 @@ import gleam/int
 import gleam/list
 import gleam/option
 import gleam/result
+import gleam/time/calendar
 import gleam/time/timestamp.{type Timestamp}
 import gym_graphs/db
 import gym_graphs/id.{type Id}
@@ -212,8 +213,17 @@ pub fn graph_points(
       Error(_) -> points
       Ok(estimate) -> {
         let estimate = weight.from_grams(float.round(estimate))
+        let #(day, _) = timestamp.to_calendar(row.done_at, calendar.utc_offset)
+        let date =
+          timestamp.from_calendar(
+            date: day,
+            time: calendar.TimeOfDay(0, 0, 0, 0),
+            offset: calendar.utc_offset,
+          )
         case points {
-          [GraphPoint(date, current), ..previous] if date == row.done_at -> [
+          [GraphPoint(previous_date, current), ..previous]
+            if previous_date == date
+          -> [
             GraphPoint(
               date,
               weight.from_grams({
@@ -222,7 +232,7 @@ pub fn graph_points(
             ),
             ..previous
           ]
-          _ -> [GraphPoint(row.done_at, estimate), ..points]
+          _ -> [GraphPoint(date, estimate), ..points]
         }
       }
     }
