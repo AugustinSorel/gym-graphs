@@ -1045,6 +1045,47 @@ limit $2::bigint;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `update_exercise_name_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/update_exercise_name_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type UpdateExerciseNameByAuthSessionRow {
+  UpdateExerciseNameByAuthSessionRow(id: Int)
+}
+
+/// Runs the `update_exercise_name_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/update_exercise_name_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn update_exercise_name_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+  name: String,
+) -> Result(pog.Returned(UpdateExerciseNameByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(UpdateExerciseNameByAuthSessionRow(id:))
+  }
+
+  "update exercises e
+set name = $3
+from auth_sessions s
+where s.id = $1 and s.user_id = e.user_id and e.id = $2
+returning e.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.parameter(pog.text(name))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `update_exercise_tags_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/update_exercise_tags_by_auth_session.sql`.
 ///

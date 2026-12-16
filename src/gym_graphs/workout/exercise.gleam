@@ -49,6 +49,36 @@ pub type Cursor {
   Cursor(name: String, id: Id(Exercise))
 }
 
+pub type RenameExerciseError {
+  RenameExerciseNotFound
+  RenameExerciseNameAlreadyExists
+  RenameExerciseDbError(pog.QueryError)
+}
+
+pub fn rename(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+  name: String,
+) -> Result(Nil, RenameExerciseError) {
+  sql.update_exercise_name_by_auth_session(
+    db,
+    id.to_int(session_id),
+    id.to_int(exercise_id),
+    name,
+  )
+  |> result.map_error(fn(error) {
+    case error {
+      pog.ConstraintViolated(constraint: "exercises_user_id_name_key", ..) ->
+        RenameExerciseNameAlreadyExists
+      _ -> RenameExerciseDbError(error)
+    }
+  })
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, RenameExerciseNotFound))
+  |> result.replace(Nil)
+}
+
 pub type SetPerformance {
   SetPerformance(weight: Weight, repetitions: Int)
 }

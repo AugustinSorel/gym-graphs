@@ -23,6 +23,13 @@ pub fn update_tags() -> Form(List(Id(Tag))) {
   })
 }
 
+pub fn rename() -> Form(String) {
+  form.new({
+    use name <- form.field("name", name_field())
+    form.success(name)
+  })
+}
+
 fn name_field() {
   form.parse_string
   |> form.map(string.trim)

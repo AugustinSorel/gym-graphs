@@ -926,9 +926,11 @@ pub fn exercise_manage(selected_exercise: exercise.Exercise) -> Element(a) {
           ]),
           ui.link(
             [
-              attribute.role("link"),
-              attribute.attribute("aria-disabled", "true"),
-              attribute.title("Rename exercise (not available yet)"),
+              attribute.href(
+                "/exercises/"
+                <> int.to_string(id.to_int(selected_exercise.id))
+                <> "/name",
+              ),
               attribute.class("my-auto ml-auto text-sm lg:ml-0"),
             ],
             [html.text("rename")],
@@ -974,6 +976,77 @@ pub fn create_page(form: Form(CreateExercise), tags: List(Tag)) -> Element(a) {
     ]),
     create_form(form, tags),
   ])
+}
+
+pub fn edit_name_page(
+  form: Form(String),
+  exercise_id: id.Id(exercise.Exercise),
+) -> Element(a) {
+  page_layout([edit_name_form(form, exercise_id)])
+}
+
+pub fn edit_name_form(
+  form: Form(String),
+  exercise_id: id.Id(exercise.Exercise),
+) -> Element(a) {
+  let exercise_path = "/exercises/" <> int.to_string(id.to_int(exercise_id))
+  let path = exercise_path <> "/name"
+  let name_error = list.first(form.field_error_messages(form, "name"))
+  let root_error = list.first(form.field_error_messages(form, "root"))
+
+  html.form(
+    [
+      attribute.action(path),
+      attribute.method("post"),
+      attribute.attribute("hx-patch", path),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.class("flex flex-col gap-10"),
+    ],
+    [
+      html.h1([attribute.class("font-semibold text-3xl")], [
+        html.text("rename exercise"),
+      ]),
+      html.label(
+        [attribute.class("grid gap-2 has-[>[aria-invalid=true]]:text-error")],
+        [
+          html.span([attribute.class("text-outline text-sm")], [
+            html.text("exercise name"),
+          ]),
+          ui.input([
+            attribute.type_("text"),
+            attribute.name("name"),
+            attribute.value(form.field_value(form, "name")),
+            attribute.placeholder("bench press"),
+            attribute.autocomplete("off"),
+            attribute.required(True),
+            attribute.maxlength(99),
+            attribute.aria_invalid(
+              string.lowercase(bool.to_string(result.is_ok(name_error))),
+            ),
+            attribute.attribute("autofocus", ""),
+          ]),
+          field_error(form, "name"),
+        ],
+      ),
+      case root_error {
+        Ok(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(html.text("Could not rename your exercise")),
+            ui.alert_description([], html.text(message)),
+          ])
+        Error(_) -> element.none()
+      },
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text("save"),
+        ui.spinner(),
+      ]),
+      ui.link([attribute.href(exercise_path), attribute.class("ml-auto")], [
+        html.text("cancel"),
+      ]),
+    ],
+  )
 }
 
 pub fn exercise_tags(
@@ -1124,7 +1197,7 @@ pub fn create_form(form: Form(CreateExercise), tags: List(Tag)) -> Element(a) {
   )
 }
 
-fn field_error(form: Form(CreateExercise), field: String) -> Element(a) {
+fn field_error(form: Form(value), field: String) -> Element(a) {
   case list.first(form.field_error_messages(form, field)) {
     Ok(message) ->
       html.p([attribute.role("alert"), attribute.class("text-error text-sm")], [

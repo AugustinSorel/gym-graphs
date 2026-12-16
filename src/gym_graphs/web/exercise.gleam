@@ -327,6 +327,84 @@ pub fn sets_page(
   }
 }
 
+pub fn view_edit_name_page(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  raw_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(parse_exercise_id(raw_id))
+
+  case exercise.get_for_session(ctx.db, auth_session_id, exercise_id) {
+    Ok(details) ->
+      exercise_form.rename()
+      |> form.add_values([#("name", details.exercise.name)])
+      |> view.edit_name_page(exercise_id)
+      |> web.document_response(200)
+    Error(exercise.ExerciseNotFound) -> wisp.not_found()
+    Error(exercise.GetExerciseDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      wisp.internal_server_error()
+    }
+  }
+}
+
+pub fn rename(
+  req: Request,
+  auth_session_id: Id(AuthSession),
+  raw_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(parse_exercise_id(raw_id))
+  use formdata <- wisp.require_form(req)
+
+  let raw_form = exercise_form.rename() |> form.add_values(formdata.values)
+  use name <- web.require_ok(
+    form.run(raw_form)
+    |> result.map_error(fn(form) {
+      edit_name_response(req, form, exercise_id, 422)
+    }),
+  )
+
+  case exercise.rename(ctx.db, auth_session_id, exercise_id, name) {
+    Ok(Nil) ->
+      web.redirect(req, "/exercises/" <> int.to_string(id.to_int(exercise_id)))
+    Error(exercise.RenameExerciseNotFound) -> wisp.not_found()
+    Error(exercise.RenameExerciseNameAlreadyExists) ->
+      raw_form
+      |> form.add_error(
+        "name",
+        form.CustomError("An exercise with this name already exists."),
+      )
+      |> edit_name_response(req, _, exercise_id, 422)
+    Error(exercise.RenameExerciseDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      raw_form
+      |> form.add_error("root", form.CustomError("Please try again."))
+      |> edit_name_response(req, _, exercise_id, 500)
+    }
+  }
+}
+
+fn parse_exercise_id(raw_id: String) {
+  int.parse(raw_id)
+  |> result.try(fn(value) {
+    case value > 0 && value < 2_147_483_648 {
+      True -> Ok(id.from_int(value))
+      False -> Error(Nil)
+    }
+  })
+  |> result.map_error(fn(_) { wisp.not_found() })
+}
+
+fn edit_name_response(req, form, exercise_id, status) {
+  case request.get_header(req, "hx-request") {
+    Ok(_) -> view.edit_name_form(form, exercise_id) |> web.html_response(status)
+    Error(_) ->
+      view.edit_name_page(form, exercise_id) |> web.document_response(status)
+  }
+}
+
 pub fn update_tags(
   req: Request,
   auth_session_id: Id(AuthSession),
