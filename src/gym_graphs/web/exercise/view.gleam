@@ -483,9 +483,6 @@ pub fn detail_page(
     exercise_graph(graph, unit),
     exercise_tags(details.exercise.id, tags, selected_tag_ids),
     exercise_manage(details.exercise),
-    ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
-      html.text("back to exercises"),
-    ]),
   ])
 }
 
