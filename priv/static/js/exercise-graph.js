@@ -56,18 +56,23 @@ function renderExerciseGraph(container, points) {
     .append("svg")
     .attr("width", width)
     .attr("height", height)
-    .attr("aria-label", "Exercise progress chart")
+    .attr("aria-label", `Estimated one-rep max over time in ${unit}`)
     .attr("role", "img");
   const graph = svg
     .append("g")
     .attr("transform", `translate(${margin.left},${margin.top})`);
+  const dates = d3.extent(data, (point) => point.date);
+  if (+dates[0] === +dates[1]) {
+    dates[0] = new Date(+dates[0] - 86400000);
+    dates[1] = new Date(+dates[1] + 86400000);
+  }
   const x = d3
     .scaleUtc()
-    .domain(d3.extent(data, (point) => point.date))
+    .domain(dates)
     .range([0, innerWidth]);
   const max = d3.max(data, (point) => point.value) ?? 0;
   const min = d3.min(data, (point) => point.value) ?? 0;
-  const padding = (max - min) * 0.1 || max * 0.1;
+  const padding = (max - min) * 0.1 || max * 0.1 || 1;
   const y = d3
     .scaleLinear()
     .domain([Math.max(0, min - padding), max + padding])
@@ -167,7 +172,12 @@ function renderExerciseGraph(container, points) {
     .attr("cy", (point) => y(point.value))
     .attr("r", 3)
     .attr("fill", colorOnSurface)
-    .attr("opacity", 0.7);
+    .attr("opacity", 0.7)
+    .append("title")
+    .text(
+      (point) =>
+        `${formatExerciseGraphDate(point.date)} - ${point.value.toFixed(1)} ${unit} 1RM`,
+    );
 
   const tooltip = document.createElement("div");
   tooltip.style.cssText =

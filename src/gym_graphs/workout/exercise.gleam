@@ -133,6 +133,52 @@ pub type Summary {
   )
 }
 
+pub type GraphPoint {
+  GraphPoint(date: Timestamp, one_rep_max: Weight)
+}
+
+pub fn graph_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+  algorithm: OneRepMaxAlgorithm,
+) -> Result(List(GraphPoint), pog.QueryError) {
+  sql.select_exercise_graph_by_auth_session(
+    db,
+    id.to_int(session_id),
+    id.to_int(exercise_id),
+  )
+  |> result.map(fn(returned) { graph_points(returned.rows, algorithm) })
+}
+
+pub fn graph_points(
+  rows: List(sql.SelectExerciseGraphByAuthSessionRow),
+  algorithm: OneRepMaxAlgorithm,
+) -> List(GraphPoint) {
+  rows
+  |> list.fold([], fn(points, row) {
+    case one_rep_max.calculate(row.weight_in_g, row.repetitions, algorithm) {
+      Error(_) -> points
+      Ok(estimate) -> {
+        let estimate = weight.from_grams(float.round(estimate))
+        case points {
+          [GraphPoint(date, current), ..previous] if date == row.done_at -> [
+            GraphPoint(
+              date,
+              weight.from_grams({
+                int.max(weight.in_grams(current), weight.in_grams(estimate))
+              }),
+            ),
+            ..previous
+          ]
+          _ -> [GraphPoint(row.done_at, estimate), ..points]
+        }
+      }
+    }
+  })
+  |> list.reverse()
+}
+
 pub type Page {
   Page(
     rows: List(Summary),

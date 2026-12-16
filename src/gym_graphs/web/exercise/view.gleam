@@ -2,6 +2,7 @@ import formal/form.{type Form}
 import gleam/bool
 import gleam/float
 import gleam/int
+import gleam/json
 import gleam/list
 import gleam/option
 import gleam/order
@@ -447,6 +448,7 @@ pub fn rows_error(message: String) -> Element(a) {
 pub fn detail_page(
   details: exercise.Details,
   facts: exercise.Facts,
+  graph: List(exercise.GraphPoint),
   unit: WeightUnit,
 ) -> Element(a) {
   page_layout([
@@ -476,6 +478,7 @@ pub fn detail_page(
       ],
     ),
     exercise_facts(facts, unit),
+    exercise_graph(graph, unit),
     ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
       html.text("back to exercises"),
     ]),
@@ -580,6 +583,65 @@ fn fact(label: Element(a), value: Element(a)) -> Element(a) {
     html.dt([attribute.class("text-outline text-xs")], [label]),
     html.dd([attribute.class("text-xl font-semibold tabular-nums")], [value]),
   ])
+}
+
+pub fn exercise_graph(
+  points: List(exercise.GraphPoint),
+  unit: WeightUnit,
+) -> Element(a) {
+  let data =
+    points
+    |> json.array(of: fn(point) {
+      json.object([
+        #(
+          "date",
+          json.string(timestamp.to_rfc3339(point.date, duration.seconds(0))),
+        ),
+        #("oneRepMax", json.float(weight.in_unit(point.one_rep_max, unit))),
+      ])
+    })
+    |> json.to_string()
+
+  html.section(
+    [attribute.attribute("aria-labelledby", "exercise-graph-heading")],
+    [
+      html.h2(
+        [
+          attribute.id("exercise-graph-heading"),
+          attribute.class(
+            "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+          ),
+        ],
+        [
+          html.text("1 "),
+          html.abbr(
+            [
+              attribute.title("repetitions maximum"),
+              attribute.class("no-underline"),
+            ],
+            [html.text("rep max")],
+          ),
+        ],
+      ),
+      html.script(
+        [
+          attribute.id("exercise-graph-data"),
+          attribute.type_("application/json"),
+        ],
+        data,
+      ),
+      html.div(
+        [
+          attribute.id("exercise-graph"),
+          attribute.class(
+            "w-full h-72 border-b-2 border-dotted border-outline/50",
+          ),
+          attribute.attribute("data-unit", weight.unit_abbreviation(unit)),
+        ],
+        [],
+      ),
+    ],
+  )
 }
 
 pub fn create_page(form: Form(CreateExercise), tags: List(Tag)) -> Element(a) {

@@ -167,21 +167,38 @@ pub fn view_detail_page(
     }),
   )
 
-  use facts <- web.require_ok(
-    exercise.facts_for_session(
-      ctx.db,
-      auth_session_id,
-      exercise_id,
-      profile.one_rep_max_algorithm,
-    )
-    |> result.map_error(fn(error) {
+  let res = {
+    use facts <- result.try({
+      exercise.facts_for_session(
+        ctx.db,
+        auth_session_id,
+        exercise_id,
+        profile.one_rep_max_algorithm,
+      )
+    })
+
+    use graph <- result.try({
+      exercise.graph_for_session(
+        ctx.db,
+        auth_session_id,
+        exercise_id,
+        profile.one_rep_max_algorithm,
+      )
+    })
+
+    Ok(#(facts, graph))
+  }
+
+  case res {
+    Ok(#(facts, graph)) -> {
+      view.detail_page(exercise, facts, graph, profile.weight_unit)
+      |> web.document_response(200)
+    }
+    Error(error) -> {
       wisp.log_error(req.path <> " " <> string.inspect(error))
       view.detail_error_page() |> web.document_response(500)
-    }),
-  )
-
-  view.detail_page(exercise, facts, profile.weight_unit)
-  |> web.document_response(200)
+    }
+  }
 }
 
 pub fn view_create_page(
