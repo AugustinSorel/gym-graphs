@@ -482,6 +482,7 @@ pub fn detail_page(
     exercise_facts(facts, unit),
     exercise_graph(graph, unit),
     exercise_tags(details.exercise.id, tags, selected_tag_ids),
+    exercise_manage(details.exercise),
     ui.link([attribute.href("/exercises"), attribute.class("ml-auto")], [
       html.text("back to exercises"),
     ]),
@@ -642,6 +643,77 @@ pub fn exercise_graph(
           attribute.attribute("data-unit", weight.unit_abbreviation(unit)),
         ],
         [],
+      ),
+    ],
+  )
+}
+
+pub fn exercise_manage(selected_exercise: exercise.Exercise) -> Element(a) {
+  html.section(
+    [attribute.attribute("aria-labelledby", "exercise-manage-heading")],
+    [
+      html.h2(
+        [
+          attribute.id("exercise-manage-heading"),
+          attribute.class(
+            "uppercase text-outline border-b-4 border-on-surface text-sm pb-2 w-full",
+          ),
+        ],
+        [html.text("manage")],
+      ),
+      html.div(
+        [
+          attribute.class(
+            "grid lg:grid-cols-[1fr_auto] py-7 border-b-2 border-outline/50 border-dotted gap-3",
+          ),
+        ],
+        [
+          html.dl([attribute.class("space-y-1")], [
+            html.dt([attribute.class("text-outline text-sm")], [
+              html.text("name"),
+            ]),
+            html.dd([attribute.class("capitalize break-all text-balance")], [
+              html.text(selected_exercise.name),
+            ]),
+          ]),
+          ui.link(
+            [
+              attribute.role("link"),
+              attribute.attribute("aria-disabled", "true"),
+              attribute.title("Rename exercise (not available yet)"),
+              attribute.class("my-auto ml-auto text-sm lg:ml-0"),
+            ],
+            [html.text("rename")],
+          ),
+        ],
+      ),
+      html.div(
+        [
+          attribute.class(
+            "py-7 border-b-2 border-outline/50 border-dotted grid lg:grid-cols-[1fr_auto] gap-y-3 items-center",
+          ),
+        ],
+        [
+          html.div([attribute.class("space-y-1")], [
+            html.p([attribute.class("text-outline text-sm")], [
+              html.text("remove exercise"),
+            ]),
+            html.p([], [
+              html.text("permanently delete this exercise and all its sets."),
+            ]),
+          ]),
+          ui.link(
+            [
+              attribute.role("link"),
+              attribute.attribute("aria-disabled", "true"),
+              attribute.title("Delete exercise (not available yet)"),
+              attribute.class(
+                "text-error my-auto ml-auto text-sm lg:ml-0 hover:text-error/80",
+              ),
+            ],
+            [html.text("delete")],
+          ),
+        ],
       ),
     ],
   )
