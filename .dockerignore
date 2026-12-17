@@ -1,0 +1,14 @@
+.git
+.github
+.devenv*
+.direnv
+.env
+.env.*
+*.pem
+*.key
+build
+node_modules
+test
+devenv.*
+erl_crash.dump
+priv/static/styles.css
