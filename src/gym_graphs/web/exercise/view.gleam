@@ -171,7 +171,7 @@ pub fn table(
   html.table(
     [
       attribute.id("exercises-table"),
-      attribute.class("caption-bottom text-sm table-fixed w-full"),
+      attribute.class("caption-bottom text-sm lg:table-fixed w-full"),
     ],
     [
       html.caption([attribute.class("sr-only")], [html.text("exercises")]),
