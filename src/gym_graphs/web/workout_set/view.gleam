@@ -1,12 +1,14 @@
+import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gym_graphs/id.{type Id}
 import gym_graphs/web/layout
 import gym_graphs/web/ui
-import gym_graphs/web/workout_set/form.{type Row, type SetsForm}
+import gym_graphs/web/workout_set/form.{type EditForm, type Row, type SetsForm}
 import gym_graphs/weight.{type WeightUnit}
 import gym_graphs/workout/exercise
+import gym_graphs/workout/workout_set
 import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
@@ -101,6 +103,103 @@ pub fn set_form(
   )
 }
 
+pub fn edit_page(
+  form: EditForm,
+  exercise_id: Id(exercise.Exercise),
+  set_id: Id(workout_set.Set),
+  unit: WeightUnit,
+) -> Element(a) {
+  page_layout([
+    html.h1([attribute.class("font-semibold text-3xl")], [html.text("edit set")]),
+    edit_form(form, exercise_id, set_id, unit),
+  ])
+}
+
+pub fn edit_form(
+  form: EditForm,
+  exercise_id: Id(exercise.Exercise),
+  set_id: Id(workout_set.Set),
+  unit: WeightUnit,
+) -> Element(a) {
+  let exercise_path = "/exercises/" <> int.to_string(id.to_int(exercise_id))
+  let path = exercise_path <> "/sets/" <> int.to_string(id.to_int(set_id))
+  html.form(
+    [
+      attribute.id("workout-set-edit-form"),
+      attribute.action(path),
+      attribute.method("post"),
+      attribute.attribute("hx-patch", path),
+      attribute.attribute("hx-target", "this"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-sync", "this:drop"),
+      attribute.class("flex flex-col gap-10"),
+    ],
+    [
+      html.input([
+        attribute.type_("hidden"),
+        attribute.name("weight_unit"),
+        attribute.value(weight.unit_abbreviation(unit)),
+      ]),
+      set_fields(form.row, unit, float.to_string(form.edit_weight_limit(unit))),
+      html.label(
+        [
+          attribute.class(
+            "grid gap-2 min-w-0 has-[>[aria-invalid=true]]:text-error",
+          ),
+        ],
+        [
+          html.span([attribute.class("text-outline text-sm pb-2")], [
+            html.text("done at (UTC):"),
+          ]),
+          html.input([
+            attribute.type_("datetime-local"),
+            attribute.name("done_at"),
+            attribute.value(form.done_at),
+            attribute.required(True),
+            attribute.attribute("step", "any"),
+            attribute.attribute("min", "0001-01-01T00:00"),
+            attribute.attribute("max", "9999-12-31T23:59:59.999"),
+            attribute.aria_invalid(case form.done_at_error {
+              Some(_) -> "true"
+              None -> "false"
+            }),
+            attribute.class(
+              "border-y-2 border-dotted border-outline p-2 bg-transparent w-full min-w-0 focus-visible:outline-none",
+            ),
+          ]),
+          case form.done_at_error {
+            Some(message) ->
+              html.p(
+                [
+                  attribute.role("alert"),
+                  attribute.class("text-error text-sm"),
+                ],
+                [html.text(message)],
+              )
+            None -> element.none()
+          },
+        ],
+      ),
+      case form.error {
+        Some(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_description([], html.text(message)),
+          ])
+        None -> element.none()
+      },
+      ui.button(ui.ButtonPrimary, [attribute.type_("submit")], [
+        html.text("save"),
+        ui.spinner(),
+      ]),
+      ui.link([attribute.href(exercise_path), attribute.class("ml-auto")], [
+        html.text("cancel"),
+      ]),
+    ],
+  )
+}
+
 pub fn set_row(index: Int, row: Row, unit: WeightUnit) -> Element(a) {
   html.fieldset(
     [
@@ -136,41 +235,47 @@ pub fn set_row(index: Int, row: Row, unit: WeightUnit) -> Element(a) {
           ),
         ],
       ),
-      number_field(
-        "weight",
-        element.fragment([
-          html.text("weight ("),
-          html.abbr(
-            [
-              attribute.title(weight.unit_name(unit)),
-              attribute.class("no-underline"),
-            ],
-            [html.text(weight.unit_abbreviation(unit))],
-          ),
-          html.text("):"),
-        ]),
-        row.weight,
-        case unit {
-          weight.Kg -> "80"
-          weight.Lbs -> "176"
-        },
-        row.weight_error,
-        "0.001",
-        "1000",
-        "any",
-      ),
-      number_field(
-        "repetitions",
-        html.text("repetitions:"),
-        row.repetitions,
-        "10",
-        row.repetitions_error,
-        "1",
-        "999",
-        "1",
-      ),
+      set_fields(row, unit, "1000"),
     ],
   )
+}
+
+fn set_fields(row: Row, unit: WeightUnit, max_weight: String) -> Element(a) {
+  element.fragment([
+    number_field(
+      "weight",
+      element.fragment([
+        html.text("weight ("),
+        html.abbr(
+          [
+            attribute.title(weight.unit_name(unit)),
+            attribute.class("no-underline"),
+          ],
+          [html.text(weight.unit_abbreviation(unit))],
+        ),
+        html.text("):"),
+      ]),
+      row.weight,
+      case unit {
+        weight.Kg -> "80"
+        weight.Lbs -> "176"
+      },
+      row.weight_error,
+      "0.001",
+      max_weight,
+      "any",
+    ),
+    number_field(
+      "repetitions",
+      html.text("repetitions:"),
+      row.repetitions,
+      "10",
+      row.repetitions_error,
+      "1",
+      "999",
+      "1",
+    ),
+  ])
 }
 
 fn number_field(

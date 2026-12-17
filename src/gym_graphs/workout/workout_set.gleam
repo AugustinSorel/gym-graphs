@@ -2,6 +2,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/time/timestamp.{type Timestamp}
+import gym_graphs/db
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/session.{type AuthSession}
 import gym_graphs/weight.{type Weight}
@@ -15,6 +16,64 @@ pub type Set {
 
 pub type Input {
   Input(repetitions: Int, weight: Weight)
+}
+
+pub type GetError {
+  SetNotFound
+  GetDbError(pog.QueryError)
+}
+
+pub fn get_for_session(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+  set_id: Id(Set),
+) -> Result(Set, GetError) {
+  sql.select_set_by_auth_session(
+    db,
+    id.to_int(session_id),
+    id.to_int(exercise_id),
+    id.to_int(set_id),
+  )
+  |> result.map_error(GetDbError)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, SetNotFound))
+  |> result.map(fn(row) {
+    Set(
+      id.from_int(row.id),
+      row.repetitions,
+      weight.from_grams(row.weight_in_g),
+      row.done_at,
+    )
+  })
+}
+
+pub type UpdateError {
+  UpdateSetNotFound
+  UpdateDbError(pog.QueryError)
+}
+
+pub fn update(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+  set_id: Id(Set),
+  input: Input,
+  done_at: Timestamp,
+) -> Result(Nil, UpdateError) {
+  sql.update_set_by_auth_session(
+    db,
+    id.to_int(session_id),
+    id.to_int(exercise_id),
+    id.to_int(set_id),
+    input.repetitions,
+    weight.in_grams(input.weight),
+    done_at,
+  )
+  |> result.map_error(UpdateDbError)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, UpdateSetNotFound))
+  |> result.replace(Nil)
 }
 
 pub type CreateError {

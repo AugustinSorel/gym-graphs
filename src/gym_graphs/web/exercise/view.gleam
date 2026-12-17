@@ -547,6 +547,9 @@ pub fn exercise_set_rows(
   element.fragment([
     element.fragment(
       list.map(sets.rows, fn(set) {
+        let set_id = int.to_string(id.to_int(set.id))
+        let popover_id = "set-menu-" <> set_id
+        let anchor_name = "--set-anchor-" <> set_id
         let estimate =
           one_rep_max.calculate(
             weight.in_grams(set.weight),
@@ -557,7 +560,7 @@ pub fn exercise_set_rows(
           [
             attribute.id("set-" <> int.to_string(id.to_int(set.id))),
             attribute.class(
-              "border-b-2 border-dotted border-outline/50 py-3 [counter-increment:set-list_-1] grid grid-cols-[auto_1fr] items-center gap-x-3 before:content-[counter(set-list)_'.'] before:text-outline before:text-sm",
+              "border-b-2 border-dotted border-outline/50 py-3 [counter-increment:set-list_-1] grid grid-cols-[auto_1fr_auto] items-center gap-x-3 before:content-[counter(set-list)_'.'] before:text-outline before:text-sm",
             ),
           ],
           [
@@ -598,6 +601,48 @@ pub fn exercise_set_rows(
                     [html.text("reps")],
                   ),
                   html.text(int.to_string(set.repetitions)),
+                ),
+              ],
+            ),
+            ui.button(
+              ui.ButtonGhost,
+              [
+                attribute.type_("button"),
+                attribute.class("size-10 text-outline"),
+                attribute.popovertarget(popover_id),
+                attribute.aria_label("Set options"),
+                attribute.style("anchor-name", anchor_name),
+              ],
+              [html.text("\u{22ee}")],
+            ),
+            html.div(
+              [
+                attribute.id(popover_id),
+                attribute.popover(""),
+                attribute.class(
+                  "m-0 mt-0.5 bg-surface-container-low border-2 shadow-lg min-w-28 open:flex flex-col text-center text-sm",
+                ),
+                attribute.styles([
+                  #("position-anchor", anchor_name),
+                  #("position-area", "bottom span-right"),
+                  #("position-try-fallbacks", "flip-block"),
+                ]),
+              ],
+              [
+                html.a(
+                  [
+                    attribute.href(
+                      "/exercises/"
+                      <> int.to_string(id.to_int(exercise_id))
+                      <> "/sets/"
+                      <> set_id
+                      <> "/edit",
+                    ),
+                    attribute.class(
+                      "underline py-2 font-semibold hover:bg-surface-container-high focus-visible:bg-surface-container-highest hover:outline-2 focus-visible:outline-2 outline-on-surface",
+                    ),
+                  ],
+                  [html.text("edit")],
                 ),
               ],
             ),

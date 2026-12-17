@@ -5,6 +5,7 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
+import gleam/time/timestamp
 import gym_graphs/ctx.{type Ctx}
 import gym_graphs/id.{type Id}
 import gym_graphs/identity/account
@@ -122,10 +123,130 @@ pub fn create(
   }
 }
 
+pub fn view_edit_page(
+  req: Request,
+  session_id: Id(AuthSession),
+  raw_exercise_id: String,
+  raw_set_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(parse_id(raw_exercise_id))
+  use set_id <- web.require_ok(parse_id(raw_set_id))
+  use profile <- web.require_ok(load_profile(req, session_id, exercise_id, ctx))
+  use set <- web.require_ok(load_set(req, ctx, session_id, exercise_id, set_id))
+  view.edit_page(
+    form.edit_prefilled(set, profile.weight_unit),
+    exercise_id,
+    set_id,
+    profile.weight_unit,
+  )
+  |> web.document_response(200)
+}
+
+pub fn update(
+  req: Request,
+  session_id: Id(AuthSession),
+  raw_exercise_id: String,
+  raw_set_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(parse_id(raw_exercise_id))
+  use set_id <- web.require_ok(parse_id(raw_set_id))
+  use profile <- web.require_ok(load_profile(req, session_id, exercise_id, ctx))
+  use set <- web.require_ok(load_set(req, ctx, session_id, exercise_id, set_id))
+  use formdata <- wisp.require_form(req)
+  let parsed_unit = parse_unit(formdata.values)
+  let unit = result.unwrap(parsed_unit, profile.weight_unit)
+  let validation = form.validate_edit(formdata.values, unit)
+  let submitted = case validation {
+    Ok(#(_, _, form)) -> form
+    Error(form) -> form
+  }
+  use _unit <- web.require_ok(
+    parsed_unit
+    |> result.map_error(fn(_) {
+      form.EditForm(
+        ..submitted,
+        error: Some("Invalid weight unit. Reload this page and try again."),
+      )
+      |> edit_response(req, _, exercise_id, set_id, unit, 422)
+    }),
+  )
+  use validated <- web.require_ok(
+    validation
+    |> result.map_error(fn(form) {
+      edit_response(req, form, exercise_id, set_id, unit, 422)
+    }),
+  )
+  // HTML date/time inputs support milliseconds, not PostgreSQL's microseconds.
+  let #(seconds, nanoseconds) =
+    timestamp.to_unix_seconds_and_nanoseconds(set.done_at)
+  let displayed_date =
+    timestamp.from_unix_seconds_and_nanoseconds(
+      seconds,
+      nanoseconds / 1_000_000 * 1_000_000,
+    )
+  let done_at = case validated.1 == displayed_date {
+    True -> set.done_at
+    False -> validated.1
+  }
+  case
+    workout_set.update(
+      ctx.db,
+      session_id,
+      exercise_id,
+      set_id,
+      validated.0,
+      done_at,
+    )
+  {
+    Ok(Nil) ->
+      web.redirect(req, "/exercises/" <> int.to_string(id.to_int(exercise_id)))
+    Error(workout_set.UpdateSetNotFound) -> wisp.not_found()
+    Error(workout_set.UpdateDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      form.EditForm(
+        ..submitted,
+        error: Some("Could not save your set. Please try again."),
+      )
+      |> edit_response(req, _, exercise_id, set_id, unit, 500)
+    }
+  }
+}
+
+fn load_set(req: Request, ctx: Ctx, session_id, exercise_id, set_id) {
+  workout_set.get_for_session(ctx.db, session_id, exercise_id, set_id)
+  |> result.map_error(fn(error) {
+    case error {
+      workout_set.SetNotFound -> wisp.not_found()
+      workout_set.GetDbError(error) -> {
+        wisp.log_error(req.path <> " " <> string.inspect(error))
+        wisp.internal_server_error()
+      }
+    }
+  })
+}
+
+fn edit_response(req, form, exercise_id, set_id, unit, status) {
+  case request.get_header(req, "hx-request") {
+    Ok("true") ->
+      view.edit_form(form, exercise_id, set_id, unit)
+      |> web.html_response(status)
+    _ ->
+      view.edit_page(form, exercise_id, set_id, unit)
+      |> web.document_response(status)
+  }
+}
+
 fn parse_id(raw_id: String) {
   int.parse(raw_id)
   |> result.map_error(fn(_) { wisp.not_found() })
-  |> result.map(id.from_int)
+  |> result.try(fn(value) {
+    case value > 0 && value <= 2_147_483_647 {
+      True -> Ok(id.from_int(value))
+      False -> Error(wisp.not_found())
+    }
+  })
 }
 
 fn parse_unit(values: List(#(String, String))) {

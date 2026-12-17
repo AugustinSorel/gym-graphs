@@ -115,6 +115,14 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
       use auth_session <- middleware.require_auth(req, ctx)
       workout_set.create(req, auth_session.id, exercise_id, ctx)
     }
+    Get, ["exercises", exercise_id, "sets", set_id, "edit"] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      workout_set.view_edit_page(req, auth_session.id, exercise_id, set_id, ctx)
+    }
+    Patch, ["exercises", exercise_id, "sets", set_id] -> {
+      use auth_session <- middleware.require_auth(req, ctx)
+      workout_set.update(req, auth_session.id, exercise_id, set_id, ctx)
+    }
     Get, ["exercises", exercise_id, "name"] -> {
       use auth_session <- middleware.require_auth(req, ctx)
       exercise.view_edit_name_page(req, auth_session.id, exercise_id, ctx)
