@@ -18,7 +18,10 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
   use req <- middleware.global(req)
 
   case req.method, wisp.path_segments(req) {
-    Get, [] -> home.view_page()
+    Get, [] -> {
+      use <- middleware.require_guest(req, ctx)
+      home.view_page()
+    }
     Get, ["sign-up"] -> {
       use <- middleware.require_guest(req, ctx)
       sign_up.view_start_page()
