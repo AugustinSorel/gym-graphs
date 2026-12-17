@@ -1,14 +1,14 @@
 FROM golang:1.26-alpine AS goose
 
 RUN CGO_ENABLED=0 go install \
-    -tags='no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_vertica no_ydb' \
-    -ldflags='-s -w' github.com/pressly/goose/v3/cmd/goose@v3.28.0
+  -tags='no_clickhouse no_libsql no_mssql no_mysql no_sqlite3 no_vertica no_ydb' \
+  -ldflags='-s -w' github.com/pressly/goose/v3/cmd/goose@v3.28.0
 
 FROM node:24-alpine AS styles
 
 WORKDIR /app
 RUN npm install --no-audit --no-fund --save-exact \
-    tailwindcss@4.3.3 @tailwindcss/cli@4.3.3
+  tailwindcss@4.3.3 @tailwindcss/cli@4.3.3
 COPY src ./src
 RUN npx tailwindcss -i ./src/styles.css -o ./styles.css --minify
 
@@ -28,8 +28,8 @@ RUN gleam export erlang-shipment
 FROM erlang:29-alpine AS runtime
 
 RUN apk add --no-cache ca-certificates \
-    && addgroup -S app \
-    && adduser -S -G app app
+  && addgroup -S app \
+  && adduser -S -G app app
 
 WORKDIR /app
 COPY --from=build --chown=app:app /app/build/erlang-shipment ./

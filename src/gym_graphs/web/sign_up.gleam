@@ -193,7 +193,7 @@ pub fn set_password(req: Request, ctx: Ctx) -> Response {
 
   case auth_token {
     Ok(token) ->
-      web.redirect(req, "/")
+      web.redirect(req, "/exercises")
       |> cookies.clear(req, cookies.SignUp)
       |> cookies.set(req, cookies.Auth, token)
     Error(sign_up.SignUpSessionNoLongerValid) ->
