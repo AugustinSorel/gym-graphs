@@ -200,6 +200,62 @@ pub fn edit_form(
   )
 }
 
+pub fn confirm_delete_page(
+  exercise_id: Id(exercise.Exercise),
+  set_id: Id(workout_set.Set),
+  error: Option(String),
+) -> Element(a) {
+  page_layout([
+    html.h1([attribute.class("font-semibold text-3xl")], [
+      html.text("remove set"),
+    ]),
+    confirm_delete_form(exercise_id, set_id, error),
+  ])
+}
+
+pub fn confirm_delete_form(
+  exercise_id: Id(exercise.Exercise),
+  set_id: Id(workout_set.Set),
+  error: Option(String),
+) -> Element(a) {
+  let exercise_path = "/exercises/" <> int.to_string(id.to_int(exercise_id))
+  let path = exercise_path <> "/sets/" <> int.to_string(id.to_int(set_id))
+  html.form(
+    [
+      attribute.id("workout-set-delete-form"),
+      attribute.attribute("hx-delete", path),
+      attribute.attribute("hx-target", "this"),
+      attribute.attribute("hx-swap", "outerHTML"),
+      attribute.attribute("hx-disable", "find button[type='submit']"),
+      attribute.attribute("hx-indicator", "find button[type='submit']"),
+      attribute.attribute("hx-sync", "this:drop"),
+      attribute.class("flex flex-col gap-10"),
+    ],
+    [
+      html.p([attribute.class("text-outline")], [
+        html.text(
+          "Are you sure you want to remove this set? This action cannot be undone.",
+        ),
+      ]),
+      case error {
+        Some(message) ->
+          ui.alert(ui.AlertError, [], [
+            ui.alert_title(html.text("removing set failed")),
+            ui.alert_description([], html.text(message)),
+          ])
+        None -> element.none()
+      },
+      ui.button(ui.ButtonDestroy, [attribute.type_("submit")], [
+        html.text("yes, remove set"),
+        ui.spinner(),
+      ]),
+      ui.link([attribute.href(exercise_path), attribute.class("ml-auto")], [
+        html.text("cancel"),
+      ]),
+    ],
+  )
+}
+
 pub fn set_row(index: Int, row: Row, unit: WeightUnit) -> Element(a) {
   html.fieldset(
     [

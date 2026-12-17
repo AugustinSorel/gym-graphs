@@ -214,6 +214,48 @@ pub fn update(
   }
 }
 
+pub fn view_confirm_delete_page(
+  req: Request,
+  session_id: Id(AuthSession),
+  raw_exercise_id: String,
+  raw_set_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(parse_id(raw_exercise_id))
+  use set_id <- web.require_ok(parse_id(raw_set_id))
+  use _set <- web.require_ok(load_set(req, ctx, session_id, exercise_id, set_id))
+  view.confirm_delete_page(exercise_id, set_id, None)
+  |> web.document_response(200)
+}
+
+pub fn delete(
+  req: Request,
+  session_id: Id(AuthSession),
+  raw_exercise_id: String,
+  raw_set_id: String,
+  ctx: Ctx,
+) {
+  use exercise_id <- web.require_ok(parse_id(raw_exercise_id))
+  use set_id <- web.require_ok(parse_id(raw_set_id))
+  case workout_set.delete(ctx.db, session_id, exercise_id, set_id) {
+    Ok(Nil) ->
+      web.redirect(req, "/exercises/" <> int.to_string(id.to_int(exercise_id)))
+    Error(workout_set.DeleteSetNotFound) -> wisp.not_found()
+    Error(workout_set.DeleteDbError(error)) -> {
+      wisp.log_error(req.path <> " " <> string.inspect(error))
+      let message = Some("Could not remove your set. Please try again.")
+      case request.get_header(req, "hx-request") {
+        Ok("true") ->
+          view.confirm_delete_form(exercise_id, set_id, message)
+          |> web.html_response(500)
+        _ ->
+          view.confirm_delete_page(exercise_id, set_id, message)
+          |> web.document_response(500)
+      }
+    }
+  }
+}
+
 fn load_set(req: Request, ctx: Ctx, session_id, exercise_id, set_id) {
   workout_set.get_for_session(ctx.db, session_id, exercise_id, set_id)
   |> result.map_error(fn(error) {

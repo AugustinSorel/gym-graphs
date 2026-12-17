@@ -76,6 +76,29 @@ pub fn update(
   |> result.replace(Nil)
 }
 
+pub type DeleteError {
+  DeleteSetNotFound
+  DeleteDbError(pog.QueryError)
+}
+
+pub fn delete(
+  db: pog.Connection,
+  session_id: Id(AuthSession),
+  exercise_id: Id(Exercise),
+  set_id: Id(Set),
+) -> Result(Nil, DeleteError) {
+  sql.delete_set_by_auth_session(
+    db,
+    id.to_int(session_id),
+    id.to_int(exercise_id),
+    id.to_int(set_id),
+  )
+  |> result.map_error(DeleteDbError)
+  |> result.map(db.extract_row)
+  |> result.try(option.to_result(_, DeleteSetNotFound))
+  |> result.replace(Nil)
+}
+
 pub type CreateError {
   CreateExerciseNotFound
   CreateDbError(pog.QueryError)

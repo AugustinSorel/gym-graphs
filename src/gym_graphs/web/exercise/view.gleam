@@ -644,6 +644,21 @@ pub fn exercise_set_rows(
                   ],
                   [html.text("edit")],
                 ),
+                html.a(
+                  [
+                    attribute.href(
+                      "/exercises/"
+                      <> int.to_string(id.to_int(exercise_id))
+                      <> "/sets/"
+                      <> set_id
+                      <> "/confirm-delete",
+                    ),
+                    attribute.class(
+                      "text-error underline py-2 font-semibold hover:bg-error-container/20 focus-visible:bg-error-container/20 hover:outline-2 focus-visible:outline-2 outline-on-surface",
+                    ),
+                  ],
+                  [html.text("remove")],
+                ),
               ],
             ),
           ],

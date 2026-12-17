@@ -279,6 +279,47 @@ returning e.id;
   |> pog.execute(db)
 }
 
+/// A row you get from running the `delete_set_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/delete_set_by_auth_session.sql`.
+///
+/// > 🐿️ This type definition was generated automatically using v4.7.0 of the
+/// > [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub type DeleteSetByAuthSessionRow {
+  DeleteSetByAuthSessionRow(id: Int)
+}
+
+/// Runs the `delete_set_by_auth_session` query
+/// defined in `./src/gym_graphs/workout/sql/delete_set_by_auth_session.sql`.
+///
+/// > 🐿️ This function was generated automatically using v4.7.0 of
+/// > the [squirrel package](https://github.com/giacomocavalieri/squirrel).
+///
+pub fn delete_set_by_auth_session(
+  db: pog.Connection,
+  s_id: Int,
+  e_id: Int,
+  st_id: Int,
+) -> Result(pog.Returned(DeleteSetByAuthSessionRow), pog.QueryError) {
+  let decoder = {
+    use id <- decode.field(0, decode.int)
+    decode.success(DeleteSetByAuthSessionRow(id:))
+  }
+
+  "delete from sets st
+using exercises e
+join auth_sessions s on s.user_id = e.user_id
+where s.id = $1 and e.id = $2 and st.id = $3 and st.exercise_id = e.id
+returning st.id;
+"
+  |> pog.query
+  |> pog.parameter(pog.int(s_id))
+  |> pog.parameter(pog.int(e_id))
+  |> pog.parameter(pog.int(st_id))
+  |> pog.returning(decoder)
+  |> pog.execute(db)
+}
+
 /// A row you get from running the `delete_tag_by_auth_session` query
 /// defined in `./src/gym_graphs/workout/sql/delete_tag_by_auth_session.sql`.
 ///
