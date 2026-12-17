@@ -4,6 +4,7 @@ import gym_graphs/web/account
 import gym_graphs/web/account_deletion
 import gym_graphs/web/auth
 import gym_graphs/web/exercise
+import gym_graphs/web/home
 import gym_graphs/web/middleware
 import gym_graphs/web/password_reset
 import gym_graphs/web/password_update
@@ -17,6 +18,7 @@ pub fn handle_request(req: Request, ctx: Ctx) -> wisp.Response {
   use req <- middleware.global(req)
 
   case req.method, wisp.path_segments(req) {
+    Get, [] -> home.view_page()
     Get, ["sign-up"] -> {
       use <- middleware.require_guest(req, ctx)
       sign_up.view_start_page()
