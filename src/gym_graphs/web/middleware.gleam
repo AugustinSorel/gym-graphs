@@ -1,3 +1,4 @@
+import gleam/http
 import gleam/result
 import gleam/string
 import gym_graphs/ctx
@@ -18,9 +19,20 @@ pub fn global(
   use req <- wisp.csrf_known_header_protection(req)
 
   let static_dir = get_static_directory()
-  use <- wisp.serve_static(req, under: "/static", from: static_dir)
 
-  handle_request(req)
+  let response =
+    wisp.serve_static(req, under: "/static", from: static_dir, next: fn() {
+      handle_request(req)
+    })
+
+  case req.method, req.path, response.status {
+    http.Get, "/static/" <> _, status
+      if status == 200 || status == 206 || status == 304
+    ->
+      response
+      |> wisp.set_header("cache-control", "public, max-age=3600")
+    _, _, _ -> response
+  }
 }
 
 fn get_static_directory() -> String {
